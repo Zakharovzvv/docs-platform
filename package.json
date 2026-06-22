@@ -1,0 +1,82 @@
+{
+  "name": "@promtech/docs-platform",
+  "version": "1.0.0",
+  "description": "Shared Docusaurus documentation engine (public + internal targets) for promtech projects.",
+  "license": "UNLICENSED",
+  "private": false,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/promtechAdmin/docs-platform.git"
+  },
+  "type": "commonjs",
+  "main": "./lib/index.js",
+  "types": "./lib/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./plugin": {
+      "types": "./lib/plugin.d.ts",
+      "default": "./lib/plugin.js"
+    },
+    "./css/base.css": "./src/css/base.css",
+    "./scripts/syncChangelog.mjs": "./scripts/syncChangelog.mjs",
+    "./scripts/prepareDev.mjs": "./scripts/prepareDev.mjs",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "src",
+    "scripts",
+    "README.md"
+  ],
+  "scripts": {
+    "build:node": "tsc -p tsconfig.build.json",
+    "build:theme": "babel src/theme --out-dir lib/theme --extensions .ts,.tsx --copy-files",
+    "build:search": "babel src/search --out-dir lib/search --extensions .ts,.js",
+    "build": "npm run build:node && npm run build:theme && npm run build:search",
+    "clean": "rm -rf lib",
+    "prepare": "npm run build",
+    "type-check": "tsc -p tsconfig.build.json --noEmit"
+  },
+  "dependencies": {
+    "@akebifiky/remark-simple-plantuml": "^1.0.2",
+    "@easyops-cn/docusaurus-search-local": "^0.55.1",
+    "buffer": "^6.0.3",
+    "lucide-react": "^1.14.0",
+    "mark.js": "^8.11.1",
+    "rehype-katex": "^7.0.1",
+    "remark-math": "^6.0.0"
+  },
+  "peerDependencies": {
+    "@docusaurus/core": ">=3.10.0",
+    "@docusaurus/plugin-content-docs": ">=3.10.0",
+    "@docusaurus/preset-classic": ">=3.10.0",
+    "@docusaurus/theme-common": ">=3.10.0",
+    "react": ">=19.0.0",
+    "react-dom": ">=19.0.0"
+  },
+  "devDependencies": {
+    "@babel/cli": "^7.24.0",
+    "@babel/core": "^7.24.0",
+    "@babel/plugin-transform-modules-commonjs": "^7.24.0",
+    "@babel/preset-react": "^7.24.0",
+    "@babel/preset-typescript": "^7.24.0",
+    "@docusaurus/core": "^3.10.1",
+    "@docusaurus/module-type-aliases": "^3.10.1",
+    "@docusaurus/plugin-content-docs": "^3.10.1",
+    "@docusaurus/preset-classic": "^3.10.1",
+    "@docusaurus/theme-common": "^3.10.1",
+    "@docusaurus/tsconfig": "^3.10.1",
+    "@docusaurus/types": "^3.10.1",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.1.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "typescript": "^5.8.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
