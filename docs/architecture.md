@@ -78,12 +78,16 @@ private npm registry (GitHub Packages) is a one-line change per consumer. The
 reasoning is recorded in
 [`adr/0001-distribution-mechanism.md`](adr/0001-distribution-mechanism.md).
 
-Node-side entry points are compiled to `lib/`. Theme components, the search-client
-modules and CSS ship as **source** and are compiled by the consumer's Docusaurus
-build — the platform plugin points Docusaurus at them via `getThemePath`,
-`getClientModules` and webpack aliases. Because `@docusaurus/*` are
-**peer dependencies**, the consumer's single Docusaurus instance is shared (no
-duplicate-instance/validation conflicts).
+The package ships **prebuilt**: node-side entry points are compiled to `lib/*.js`
+with tsc, and theme components + search-client modules are pre-compiled to
+CommonJS in `lib/theme` / `lib/search` with babel (the consumer's Docusaurus does
+not transpile files inside `node_modules`). The platform plugin points Docusaurus
+at the compiled theme/search via `getThemePath`, `getClientModules` and webpack
+aliases; CSS ships as-is. `lib/` is committed and there is **no `prepare` build on
+install**, so a consumer (and its CI) never builds the engine from source — which
+also keeps the consumer's supply-chain policies away from this package's build
+toolchain. Because `@docusaurus/*` are **peer dependencies**, the consumer's single
+Docusaurus instance is shared (no duplicate-instance/validation conflicts).
 
 ## Internal handbook access control (design)
 

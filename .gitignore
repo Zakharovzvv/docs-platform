@@ -1,8 +1,11 @@
 node_modules/
-lib/
 *.log
 .DS_Store
 .docusaurus/
 
 # packed tarballs
 *.tgz
+
+# NOTE: lib/ (the compiled output) is intentionally committed.
+# Consumers install this package as a git dependency and must receive a
+# prebuilt package — there is no `prepare` build on install (see README).

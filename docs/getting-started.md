@@ -21,9 +21,10 @@ The reference implementation is **finfam** (`packages/apps/docs-site`).
 ```bash
 git clone git@github.com:promtechAdmin/docs-platform.git
 cd docs-platform
-pnpm install          # installs deps and runs prepare (build)
+pnpm install          # installs deps (no build runs on install)
 pnpm build            # tsc (node entrypoints) + babel (theme + search → lib/)
 pnpm type-check
+# lib/ is committed; rebuild and commit it at release time (see README → Releasing)
 ```
 
 ### Build layout

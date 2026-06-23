@@ -49,7 +49,7 @@ Consumers depend on a **git tag** (see the distribution ADR in
 // packages/apps/docs-site/package.json
 {
   "dependencies": {
-    "@promtech/docs-platform": "github:promtechAdmin/docs-platform#v1.0.0"
+    "@promtech/docs-platform": "git+https://github.com/promtechAdmin/docs-platform.git#v1.0.1"
   }
 }
 ```
@@ -119,18 +119,30 @@ the step-by-step onboarding for a new repo is in
 ## Development
 
 ```bash
-pnpm install      # installs deps and builds (prepare → tsc)
-pnpm build        # tsc -p tsconfig.build.json → lib/
+pnpm install      # installs deps (no build is run on install)
+pnpm build        # tsc (node entrypoints) + babel (theme + search) → lib/
 pnpm type-check
 ```
 
 Node-side entry points (`createDocsConfig`, `createSidebars`, `plugin`, types) are
-compiled to `lib/`. Theme components, search-client modules and CSS ship as source
-under `src/` and are compiled by the **consumer's** Docusaurus build (referenced via
-the plugin's `getThemePath` / `getClientModules` and webpack aliases).
+compiled to `lib/*.js` with tsc. Theme components and the search-client modules are
+**pre-compiled** to CommonJS in `lib/theme` / `lib/search` with babel (like
+`@docusaurus/theme-classic`), because the consumer's Docusaurus does not transpile
+files inside `node_modules`. CSS ships as-is.
+
+### `lib/` is committed (prebuilt distribution)
+
+Consumers install this package as a **git dependency**. To avoid making every
+consumer (and its CI) build the engine from source — which also exposes the
+consumer's supply-chain policies to this package's build toolchain — the compiled
+`lib/` is committed and there is **no `prepare` build on install**. The build runs
+on `prepack` (for an eventual `npm publish`) and must be run-and-committed at
+release time.
 
 ## Releasing
 
-1. Land changes on `main`, bump `version` in `package.json`.
-2. Tag: `git tag vX.Y.Z && git push origin vX.Y.Z`.
-3. Bump the `#vX.Y.Z` ref in each consumer that should adopt the release.
+1. Land changes on `main`.
+2. Bump `version` in `package.json`.
+3. **Rebuild and commit the output:** `pnpm build && git add lib && git commit`.
+4. Tag: `git tag vX.Y.Z && git push origin main vX.Y.Z`.
+5. Bump the `#vX.Y.Z` ref in each consumer that should adopt the release.

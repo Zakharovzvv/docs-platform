@@ -1,6 +1,6 @@
 {
   "name": "@promtech/docs-platform",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Shared Docusaurus documentation engine (public + internal targets) for promtech projects.",
   "license": "UNLICENSED",
   "private": false,
@@ -37,7 +37,7 @@
     "build:search": "babel src/search --out-dir lib/search --extensions .ts,.js",
     "build": "npm run build:node && npm run build:theme && npm run build:search",
     "clean": "rm -rf lib",
-    "prepare": "npm run build",
+    "prepack": "npm run build",
     "type-check": "tsc -p tsconfig.build.json --noEmit"
   },
   "dependencies": {
