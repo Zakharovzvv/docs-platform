@@ -10,7 +10,7 @@
     "diagrams": "docs-platform diagrams docs.config.mjs"
   },
   "dependencies": {
-    "@promtech/docs-platform": "git+https://github.com/promtechAdmin/docs-platform.git#v2.0.0"
+    "@promtech/docs-platform": "git+https://github.com/Zakharovzvv/docs-platform.git#v2.0.0"
   }
 }
 ```

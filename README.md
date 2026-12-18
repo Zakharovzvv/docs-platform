@@ -12,7 +12,7 @@ checks, and server settings.
 ## Start a site
 
 ```bash
-pnpm add "git+https://github.com/promtechAdmin/docs-platform.git#v2.0.0"
+pnpm add "git+https://github.com/Zakharovzvv/docs-platform.git#v2.0.0"
 ```
 
 ```js

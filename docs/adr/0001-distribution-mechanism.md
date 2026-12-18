@@ -8,7 +8,7 @@
 Five separate private repositories consume the documentation engine. We needed to
 decide how those repos depend on `@promtech/docs-platform`. The options:
 
-1. **Git dependency pinned to a tag** — `github:promtechAdmin/docs-platform#vX.Y.Z`.
+1. **Git dependency pinned to a tag** — `github:Zakharovzvv/docs-platform#vX.Y.Z`.
 2. **GitHub Packages (private npm registry)** — `npm publish`, semver ranges.
 3. **Git submodule** — vendored source, build from source per repo.
 
