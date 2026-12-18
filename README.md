@@ -1,148 +1,58 @@
 # @promtech/docs-platform
 
-Shared Docusaurus documentation engine for promtech products (finfam/Alvori,
-biobank, textoria, integralink-engine, integralink-burdenko, …).
+Turns a folder of Markdown into a documentation site. Each product keeps its pages in its own
+repository and builds an independent static site. The package holds the reader: design, search,
+checks, and server settings.
 
-It extracts the documentation engine that each product previously copy-pasted —
-the public/internal `BUILD_TARGET` split, the local search proxy, the feedback
-footer, the "Ask AI" navbar control, the changelog sync and the base theme — into
-one versioned package. Each product keeps only its **content**, **branding** and a
-small **options object**; the engine lives here.
+- Pages are Markdown with [Markdoc](https://markdoc.dev) tags, the format Stripe made for its docs.
+- The result is plain HTML. One stylesheet, one script, no framework in the browser.
+- The site makes no requests to other hosts. Fonts, search and diagrams are local.
+- The build stops on a broken link, a missing picture, a page outside the menu or a forbidden word.
 
-> Human-facing documentation philosophy follows each consuming repo (e.g. finfam
-> docs are Russian-only). This README and the `docs/` here are engineering docs in
-> English.
+## Start a site
 
-## Why two documentation sites per product (and why this package)
-
-Every product publishes two documentation surfaces from one content repo:
-
-- **Public help center** — end-user docs, indexed, served on `docs.<product>`.
-- **Internal handbook** — requirements, ADRs, runbooks, traceability; served on
-  `handbook.<product>` behind access control (Cloudflare Access).
-
-Splitting external vs internal docs is a deliberate best practice: different
-audience, different security boundary, different release cadence. Before this
-package, that split was reimplemented per repo with `isInternalBuild` ternaries
-duplicated everywhere. This package makes the split a parameter, not a fork.
-
-See [`docs/architecture.md`](docs/architecture.md) for the full rationale and the
-target topology.
-
-## What the platform owns vs what the project owns
-
-| Owned by the platform                         | Owned by each project                         |
-| --------------------------------------------- | --------------------------------------------- |
-| Docusaurus config factory (`createDocsConfig`)| Content (`docs/`, `internal-handbook/`)       |
-| Sidebar factory (`createSidebars`)            | Branding, navbars, titles, URLs (the options) |
-| Search proxy plugin + focus-search client     | Landing pages (`index`, `api`, …)             |
-| Feedback footer, navbar logo, paginator       | Optional brand CSS override                   |
-| Base theme CSS                                | API spec files / Swagger page                 |
-| `syncChangelog` / `prepareDev` scripts        | Per-repo paths passed into those scripts      |
-
-## Installation (consumer)
-
-Consumers depend on a **git tag** (see the distribution ADR in
-[`docs/adr/0001-distribution-mechanism.md`](docs/adr/0001-distribution-mechanism.md)):
-
-```jsonc
-// packages/apps/docs-site/package.json
-{
-  "dependencies": {
-    "@promtech/docs-platform": "git+https://github.com/promtechAdmin/docs-platform.git#v1.0.1"
-  }
-}
+```bash
+pnpm add "git+https://github.com/promtechAdmin/docs-platform.git#v2.0.0"
 ```
 
-The package is also publish-ready, so moving to a private npm registry
-(GitHub Packages) later is a one-line dependency change.
-
-## Usage
-
-```ts
-// docusaurus.config.ts
-import type { Config } from '@docusaurus/types';
-import { createDocsConfig, type DocsNavbarItem } from '@promtech/docs-platform';
-
-const config: Config = createDocsConfig({
-  url: 'https://docs.alvori.app',
-  organizationName: 'promtechAdmin',
-  projectName: 'finfam',
-  public: {
-    path: 'docs',
-    routeBasePath: '/docs',
-    title: 'Alvori Docs',
-    tagline: 'Публичная документация',
-    navbar: [/* left navbar items */],
-  },
-  internal: {
-    path: 'internal-handbook',
-    routeBasePath: '/handbook',
-    title: 'Внутренний справочник Alvori',
-    tagline: 'Внутренние материалы',
-    navbar: [/* left navbar items */],
-  },
-});
-
-export default config;
+```js
+// docs.config.mjs
+export default {
+  name: "Product",
+  title: "Product documentation",
+  url: "https://docs.example.com",
+  content: "docs",
+  base: "/docs/",
+  static: ["public"],
+  out: "build/public",
+  favicon: "/favicon.svg",
+  menu: [{ title: "Start", pages: ["start/index"] }],
+};
 ```
 
-```ts
-// sidebars.ts
-import { createSidebars } from '@promtech/docs-platform';
+`docs/index.md` is the home page. Every page needs `title` and `description`.
 
-export default createSidebars({
-  public: { folders: ['users', 'money', 'debts'] },
-  internal: {
-    overview: { docId: 'index', label: 'Обзор', sidebarId: 'handbookOverviewSidebar' },
-    folders: ['product', 'requirements', 'design'],
-  },
-});
+```bash
+docs-platform dev docs.config.mjs --port 3000   # reloads the page after each change
+docs-platform build docs.config.mjs             # several configs may be given
+docs-platform diagrams docs.config.mjs          # draws PlantUML, needs plantuml on the computer
 ```
 
-The active target is selected by `process.env.BUILD_TARGET` (`public` | `internal`).
+## Documentation
 
-A full reference of options lives in [`docs/configuration.md`](docs/configuration.md);
-the step-by-step onboarding for a new repo is in
-[`docs/adding-a-project.md`](docs/adding-a-project.md).
-
-## Exports
-
-| Entry                                         | Purpose                                  |
-| --------------------------------------------- | ---------------------------------------- |
-| `@promtech/docs-platform`                     | `createDocsConfig`, `createSidebars`, types |
-| `@promtech/docs-platform/plugin`              | The platform Docusaurus plugin (auto-added by the factory) |
-| `@promtech/docs-platform/css/base.css`        | Base theme CSS (auto-added by the factory) |
-| `@promtech/docs-platform/scripts/prepareDev.mjs`  | Changelog sync + cache clear         |
-| `@promtech/docs-platform/scripts/syncChangelog.mjs` | Changelog → MDX renderer          |
+- [Writing pages](docs/writing.md): tags, pictures, diagrams, links.
+- [Configuration](docs/configuration.md): every option of the config.
+- [Publishing](docs/adding-a-project.md): package scripts and the image.
+- [Architecture](docs/architecture.md): how a build works and why it is made this way.
 
 ## Development
 
 ```bash
-pnpm install      # installs deps (no build is run on install)
-pnpm build        # tsc (node entrypoints) + babel (theme + search) → lib/
-pnpm type-check
+pnpm install
+pnpm test
 ```
 
-Node-side entry points (`createDocsConfig`, `createSidebars`, `plugin`, types) are
-compiled to `lib/*.js` with tsc. Theme components and the search-client modules are
-**pre-compiled** to CommonJS in `lib/theme` / `lib/search` with babel (like
-`@docusaurus/theme-classic`), because the consumer's Docusaurus does not transpile
-files inside `node_modules`. CSS ships as-is.
+There is no build step: Node runs the sources and the browser gets the files from `client/` as they are.
 
-### `lib/` is committed (prebuilt distribution)
-
-Consumers install this package as a **git dependency**. To avoid making every
-consumer (and its CI) build the engine from source — which also exposes the
-consumer's supply-chain policies to this package's build toolchain — the compiled
-`lib/` is committed and there is **no `prepare` build on install**. The build runs
-on `prepack` (for an eventual `npm publish`) and must be run-and-committed at
-release time.
-
-## Releasing
-
-1. Land changes on `main`.
-2. Bump `version` in `package.json`.
-3. **Rebuild and commit the output:** `pnpm build && git add lib && git commit`.
-4. Tag: `git tag vX.Y.Z && git push origin main vX.Y.Z`.
-5. Bump the `#vX.Y.Z` ref in each consumer that should adopt the release.
+To release, change `version` in `package.json`, merge to `main` and push the tag `vX.Y.Z`.
+Projects choose the tag themselves. Version 1 was a Docusaurus theme; its tags stay available.

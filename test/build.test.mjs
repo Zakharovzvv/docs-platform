@@ -1,0 +1,84 @@
+import assert from "node:assert/strict";
+import { appendFileSync, cpSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import test from "node:test";
+import { build, loadConfig } from "../src/build.mjs";
+import { parseCsv } from "../src/data.mjs";
+
+const sample = new URL("./site/", import.meta.url).pathname;
+const site = () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "docs-"));
+  cpSync(sample, dir, { recursive: true, filter: (name) => !name.includes("/build") });
+  return dir;
+};
+const run = async (dir, change = {}) => build({ ...(await loadConfig(path.join(dir, "docs.config.mjs"))), ...change });
+const failure = async (text, expected, file = "docs/guide/second.md") => {
+  const dir = site();
+  appendFileSync(path.join(dir, file), `\n${text}\n`);
+  await assert.rejects(run(dir), (error) => (assert.match(error.message, expected), true));
+};
+
+test("builds pages, copies, search and lists", async () => {
+  const dir = site();
+  const { pages, out } = await run(dir);
+  const read = (name) => readFileSync(path.join(out, name), "utf8");
+  assert.equal(pages, 3);
+  const page = read("docs/guide/index.html");
+  assert.match(page, /<h1>Раздел целиком<\/h1>/);
+  assert.match(page, /href="\/docs\/guide\/second\/#места-хранения"/);
+  assert.match(page, /Пробирка<br/);
+  assert.match(page, /<figure><img src="\/icon\.svg" width="10" height="20" alt="Значок"/);
+  assert.match(page, /class="shiki/);
+  assert.match(page, /<a class="next" href="\/docs\/guide\/second\/"/);
+  assert.doesNotMatch(page, /x-raw/);
+  assert.match(read("docs/guide/second/index.html"), /id="места-хранения-1"/);
+  assert.match(read("docs/guide/second/index.html"), /<aside class="callout warning">/);
+  assert.match(read("index.html"), /<div class="cards"><a href="\/docs\/guide\/" class="card"><strong>Раздел<\/strong>/);
+  assert.match(read("docs/guide/index.md"), /^# Раздел целиком\n\nСмотрите/);
+  assert.match(read("llms.txt"), /\[Вторая\]\(https:\/\/docs\.example\.org\/docs\/guide\/second\.md\)/);
+  assert.match(read("sitemap.xml"), /docs\/guide\/second\//);
+  assert.ok(existsSync(path.join(out, "404.html")));
+  const assets = /\/_docs\/\w+/.exec(page)[0];
+  const sections = JSON.parse(read(`${assets}/search.json`));
+  assert.ok(sections.some(({ url }) => url === "/docs/guide/second/#места-хранения-1"));
+  assert.ok(!sections.some(({ heading }) => heading.includes("#")));
+});
+
+test("a picture with a dark pair follows the theme", async () => {
+  const dir = site();
+  cpSync(path.join(dir, "static/icon.svg"), path.join(dir, "static/dark/icon.svg"));
+  const { out } = await run(dir);
+  const page = readFileSync(path.join(out, "docs/guide/index.html"), "utf8");
+  assert.match(page, /src="\/icon\.svg"[^>]+class="light-only"/);
+  assert.match(page, /src="\/dark\/icon\.svg"[^>]+class="dark-only"/);
+});
+
+test("an internal site is closed for search engines", async () => {
+  const { out } = await run(site(), { index: false });
+  assert.match(readFileSync(path.join(out, "robots.txt"), "utf8"), /Disallow: \//);
+  assert.match(readFileSync(path.join(out, "index.html"), "utf8"), /noindex/);
+  assert.ok(!existsSync(path.join(out, "sitemap.xml")));
+});
+
+test("broken pages stop the build", async () => {
+  await failure("[нет](./none.md)", /нет: \.\/none\.md/);
+  await failure("[нет](#нигде)", /нет раздела #нигде/);
+  await failure("![нет](/none.png)", /нет файла \/none\.png/);
+  await failure("{% unknown /%}", /Undefined tag: 'unknown'/);
+  await failure("{% callout type=\"wrong\" %}x{% /callout %}", /type/);
+  await failure("![чужая](https://example.org/a.png)", /чужого сайта/);
+  await failure("Адрес secret.example здесь", /запрещённый текст «secret\.example»/);
+  await failure("```plantuml Схема\n@startuml\nA -> B\n@enduml\n```", /схема «Схема» не нарисована/);
+});
+
+test("every page is in the menu exactly once", async () => {
+  const dir = site();
+  writeFileSync(path.join(dir, "docs/lost.md"), "---\ntitle: Потерянная\ndescription: Нет в меню.\n---\nТекст\n");
+  await assert.rejects(run(dir), /страница lost никуда не добавлена/);
+  await assert.rejects(run(site(), { menu: [{ title: "А", pages: ["guide/index", "guide/index", "guide/second", "none"] }] }), /указана дважды[\s\S]*нет страницы none/);
+});
+
+test("reads quoted cells of CSV", () => {
+  assert.deepEqual(parseCsv('a,b\n"x, ""y""","1\n2"\n'), [["a", "b"], ['x, "y"', "1\n2"]]);
+});

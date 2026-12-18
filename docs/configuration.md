@@ -1,71 +1,39 @@
-# Configuration reference
+# Configuration
 
-## `createDocsConfig(options)`
+The config is a module with a default export. Paths are relative to it.
 
-Returns a complete Docusaurus `Config`. The active target is chosen from
-`options.target ?? process.env.BUILD_TARGET ?? 'public'`.
+| Option | Meaning |
+| --- | --- |
+| `name`, `title` | Name of the product and of the site |
+| `url` | Address of the site, used in the sitemap and in `llms.txt` |
+| `lang` | Language of the page, `ru` by default. Labels of the reader are in Russian |
+| `content` | Folder with pages. `index.md` is the home page |
+| `base` | Prefix of the other pages, for example `/docs/` |
+| `static` | Folders copied to the root of the site |
+| `out` | Folder for the result. It is replaced on every build |
+| `menu` | Up to five sections, see below |
+| `logo` | SVG file placed into the header. Shapes with `data-ink` become white in the dark theme |
+| `favicon`, `social` | Addresses of the icon and of the picture for links |
+| `accent` | `{ light, dark }`, one colour for links and the current page |
+| `site` | `{ title, href }`, a link in the header |
+| `help` | `{ text, title, href }`, a line under every page |
+| `owner`, `footer` | Name and links in the footer |
+| `forbidden` | Regular expressions that must not match any published file |
+| `index` | `false` closes the site for search engines |
+| `diagrams` | Folder with drawn diagrams, `diagrams` by default |
 
-### Top-level options
+## Menu
 
-| Option                    | Type                       | Default                              | Notes |
-| ------------------------- | -------------------------- | ------------------------------------ | ----- |
-| `url`                     | `string`                   | —                                    | Production site URL. |
-| `organizationName`        | `string`                   | —                                    | GitHub owner. |
-| `projectName`             | `string`                   | —                                    | Repo name. |
-| `baseUrl`                 | `string`                   | `/`                                  | |
-| `target`                  | `'public' \| 'internal'`   | `process.env.BUILD_TARGET`           | |
-| `editUrl`                 | `string`                   | —                                    | "Edit this page" base. |
-| `favicon`                 | `string`                   | `img/favicon.svg`                    | |
-| `sidebarPath`             | `string`                   | `./sidebars.ts`                      | |
-| `defaultLocale`           | `string`                   | `ru`                                 | |
-| `locales`                 | `string[]`                 | `[defaultLocale]`                    | |
-| `searchLanguages`         | `string[]`                 | `['ru', 'en']`                       | Local search index languages. |
-| `public`                  | `DocsTargetConfig`         | —                                    | Required. |
-| `internal`                | `DocsTargetConfig`         | —                                    | Optional — omit for docs-only projects. |
-| `rightNavbarItems`        | `DocsNavbarItem[]`         | `[]`                                 | Appended after the "Ask AI" control. |
-| `helpLinks`               | `DocsHelpLink[]`           | `[]`                                 | Rendered in the doc footer. |
-| `feedbackEndpoint`        | `string`                   | `/api/docs-feedback`                 | |
-| `feedbackQueueStorageKey` | `string`                   | `${projectName}.docs.feedback.queue.v1` | |
-| `customCss`               | `string \| string[]`       | —                                    | Layered on top of the platform base CSS. |
-| `enableColorModeSwitch`   | `boolean`                  | `true` for internal, `false` for public | |
-| `configOverrides`         | `Partial<Config>`          | —                                    | Escape hatch merged into the result. |
-
-### `DocsTargetConfig`
-
-| Field           | Type               | Notes |
-| --------------- | ------------------ | ----- |
-| `path`          | `string`           | Content folder, e.g. `docs` or `internal-handbook`. |
-| `routeBasePath` | `string`           | Mount path, e.g. `/docs` or `/handbook`. |
-| `title`         | `string`           | Navbar + site title for the target. |
-| `tagline`       | `string`           | |
-| `navbar`        | `DocsNavbarItem[]` | Left-hand navbar entries (plain Docusaurus navbar items). |
-
-### `DocsHelpLink`
-
-| Field    | Type     | Notes |
-| -------- | -------- | ----- |
-| `label`  | `string` | Row label. |
-| `action` | `string` | Link text. |
-| `href`   | `string` | External link (use `href` or `to`). |
-| `to`     | `string` | Internal link. |
-| `icon`   | enum     | `LifeBuoy` · `MessageSquareMore` · `ScrollText` · `BriefcaseBusiness` · `BookOpen` · `Sparkles`. |
-
-Help links travel to the footer through `customFields.docsHelpLinks`; the icon is
-resolved by name inside the footer component.
-
-## `createSidebars(options)`
-
-```ts
-createSidebars({
-  target,            // optional; defaults to BUILD_TARGET
-  public:   { folders: string[], overview?: {...} },
-  internal: { folders: string[], overview?: {...} },
-});
+```js
+menu: [
+  { title: "Start", pages: ["start/index", { title: "How it works", pages: ["concepts/index"] }] },
+]
 ```
 
-Each folder becomes an autogenerated sidebar with id `<folder>Sidebar`. An optional
-`overview` renders a single root doc as its own sidebar:
+A page is written as its path without `.md`. Every page is in the menu exactly once.
 
-```ts
-overview: { docId: 'index', label: 'Обзор', sidebarId: 'handbookOverviewSidebar' }
-```
+## Forbidden words
+
+Use `forbidden` on a public site to keep out names of customers, inner addresses and parts of the
+infrastructure. The check reads the result: pages, Markdown copies, the search index and data files.
+It does not read text on pictures, so look at them yourself.
