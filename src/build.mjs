@@ -63,12 +63,11 @@ async function highlighter(pages) {
   const used = new Set();
   for (const { ast } of pages.values()) for (const node of ast.walk()) if (node.type === "fence") used.add(node.attributes.language);
   const langs = [...used].filter((name) => name in bundledLanguages);
-  const shiki = await createHighlighter({ themes: ["github-light", "github-dark"], langs });
+  const shiki = await createHighlighter({ themes: ["github-dark-default"], langs });
   return (text, language) =>
-    `<div class="code"><button type="button" data-copy aria-label="Скопировать код">Скопировать</button>${shiki.codeToHtml(text, {
+    `<div class="code"><div class="code-bar"><span>${language && language !== "text" ? escape(language) : ""}</span><button type="button" data-copy aria-label="Скопировать код">Скопировать</button></div>${shiki.codeToHtml(text, {
       lang: langs.includes(language) ? language : "text",
-      themes: { light: "github-light", dark: "github-dark" },
-      defaultColor: false,
+      theme: "github-dark-default",
     })}</div>`;
 }
 
@@ -131,6 +130,7 @@ function renderPage(page, { config, pages, files, code, links, problems }) {
       return { title, src };
     },
     csv: (src) => parseCsv(read(src)),
+    svg: (src) => read(src),
     openapi: (src) => openapiList(read(src)),
     raw: (text) => ({ $$mdtype: "Tag", name: "x-raw", attributes: { id: raw.push(text) - 1 }, children: [] }),
     code,

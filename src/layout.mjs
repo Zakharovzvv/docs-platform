@@ -1,11 +1,5 @@
 import { escape } from "./data.mjs";
-
-const icon = (path, size = 18) =>
-  `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
-const SEARCH = icon('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/>');
-const MENU = icon('<path d="M4 7h16M4 12h16M4 17h16"/>', 20);
-const THEME = icon('<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17Z" fill="currentColor"/>');
-const COPY = icon('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/>', 16);
+import { COPY, FILE, MENU, SEARCH, THEME } from "./icons.mjs";
 
 const firstPage = (section) => section.groups[0]?.pages[0];
 const current = (yes, kind = "page") => (yes ? ` aria-current="${kind}"` : "");
@@ -18,9 +12,10 @@ function sideMenu(sections, page) {
 <h2>${escape(section.title)}</h2>
 ${section.groups
   .map(
-    (group) => `${group.title ? `<h3>${escape(group.title)}</h3>` : ""}<ul>${group.pages
-      .map((item) => `<li><a href="${item.url}"${current(item === page)}>${escape(item.label)}</a></li>`)
-      .join("")}</ul>`,
+    ({ title, pages }) => {
+      const items = `<ul>${pages.map((item) => `<li><a href="${item.url}"${current(item === page)}>${escape(item.label)}</a></li>`).join("")}</ul>`;
+      return title ? `<details open><summary>${escape(title)}</summary>${items}</details>` : items;
+    },
   )
   .join("")}</section>`,
     )
@@ -32,13 +27,13 @@ function header({ config, sections, page, logo }) {
 <header class="top"><div class="bar">
 <button type="button" class="icon menu-open" aria-label="Меню" aria-expanded="false" aria-controls="menu">${MENU}</button>
 <a class="brand" href="/" aria-label="${escape(config.title)}">${logo}<span>Документация</span></a>
+<button type="button" class="search-open" data-search aria-label="Поиск">${SEARCH}<span>Поиск</span><kbd>⌘K</kbd></button>
+<div class="tools"><button type="button" class="icon" data-theme-switch aria-label="Сменить тему">${THEME}</button>
+${config.site ? `<a class="site" href="${config.site.href}">${escape(config.site.title)}</a>` : ""}</div>
+</div>
 <nav class="sections" aria-label="Разделы">${sections
     .map((section) => `<a href="${firstPage(section)?.url ?? "/"}"${current(section === page.section, "true")}>${escape(section.title)}</a>`)
-    .join("")}</nav>
-<button type="button" class="search-open" data-search aria-label="Поиск">${SEARCH}<span>Поиск</span><kbd>⌘K</kbd></button>
-<button type="button" class="icon" data-theme-switch aria-label="Сменить тему">${THEME}</button>
-${config.site ? `<a class="site" href="${config.site.href}">${escape(config.site.title)}</a>` : ""}
-</div></header>`;
+    .join("")}</nav></header>`;
 }
 
 const footer = (config) =>
@@ -52,12 +47,12 @@ const help = (config) =>
 function article({ config, page, body }) {
   const contents = page.headings.filter(({ level }) => level === 2 || level === 3);
   const neighbour = (item, title, kind) =>
-    item ? `<a class="${kind}" href="${item.url}"><small>${title}</small>${escape(item.label)}</a>` : "<span></span>";
+    item ? `<a class="${kind}" href="${item.url}"><small>${title}</small>${escape(item.title)}</a>` : "<span></span>";
   return `<main id="content" tabindex="-1"><article>
-<div class="page-top"><p class="eyebrow">${escape(page.group?.title ?? page.section?.title)}</p>
-<button type="button" class="copy-page" data-copy-page="${page.source}">${COPY}<span>Скопировать Markdown</span></button></div>
+<p class="crumbs"><a href="/">Документация</a><a href="${firstPage(page.section).url}">${escape(page.section.title)}</a>${page.group?.title ? `<span>${escape(page.group.title)}</span>` : ""}</p>
 <h1>${escape(page.heading)}</h1>
-${page.description ? `<p class="lead">${escape(page.description)}</p>` : ""}
+<p class="lead">${escape(page.description)}</p>
+<div class="actions"><button type="button" data-copy-page="${page.source}">${COPY}<span>Скопировать для ИИ</span></button><a href="${page.source}">${FILE}Открыть Markdown</a></div>
 ${contents.length > 1 ? `<details class="contents-phone"><summary>На этой странице</summary>${list(contents)}</details>` : ""}
 ${body}
 </article>

@@ -34,12 +34,17 @@ Pictures open in full size on a click. Files from other sites are refused.
 | --- | --- |
 | `{% callout type="warning" title="Title" %}Text{% /callout %}` | A note. Types: `note`, `tip`, `warning` |
 | `{% cards %}{% card title="Title" href="page.md" %}Text{% /card %}{% /cards %}` | A grid of links |
-| `{% hero title="Title." tone="Second line." image="/a.webp" alt="" %}Text{% /hero %}` | The top of the home page with the search |
+| `{% hero title="Title" art="/art.svg" %}First paragraph, then links{% /hero %}` | The top of the home page with the search and an SVG drawing |
+| `{% showcase %}{% scene title="" image="" alt="" href="" link="" %}Text{% /scene %}{% /showcase %}` | Numbered steps on the left, a screen of the product on the right |
+| `{% columns %}{% column title="Title" href="page.md" %}List{% /column %}{% /columns %}` | Lists of links in three columns |
 | `{% br /%}` | A line break in a table cell |
 | `{% csv src="/data.csv" /%}` | A table from a CSV file |
 | `{% openapi src="/api.yaml" /%}` | The list of operations from an OpenAPI file |
 
 A tag that is not in the list stops the build.
+
+The drawing of `hero` becomes a part of the page. Give its classes their own prefix, for example `art-`, so they do not
+meet the styles of the page. It may follow the dark theme with `:root[data-theme="dark"]`.
 
 ## Diagrams
 

@@ -43,7 +43,7 @@ if (links.size) {
   const headings = [...links.keys()].map((id) => document.getElementById(id)).filter(Boolean);
   const mark = () => {
     const end = innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
-    const read = end ? headings.at(-1) : (headings.findLast((heading) => heading.getBoundingClientRect().top < 120) ?? headings[0]);
+    const read = end ? headings.at(-1) : (headings.findLast((heading) => heading.getBoundingClientRect().top < 160) ?? headings[0]);
     for (const [id, link] of links) link.toggleAttribute("data-read", id === read.id);
   };
   addEventListener("scroll", () => requestAnimationFrame(mark), { passive: true });
@@ -62,7 +62,7 @@ async function copy(button, text) {
   }
   setTimeout(() => (label.textContent = before), 1600);
 }
-for (const button of $$("[data-copy]")) button.onclick = () => copy(button, () => $("code", button.parentElement).textContent);
+for (const button of $$("[data-copy]")) button.onclick = () => copy(button, () => $("code", button.closest(".code")).textContent);
 for (const button of $$("[data-copy-page]"))
   button.onclick = () =>
     copy(button, async () => {
@@ -70,6 +70,24 @@ for (const button of $$("[data-copy-page]"))
       if (!answer.ok) throw new Error(String(answer.status));
       return answer.text();
     });
+
+// A list of scenes on the home page: the text opens in the list, the picture beside it.
+for (const scene of $$(".scene"))
+  $("button", scene).onclick = () => {
+    for (const other of $$(".scene", scene.parentElement)) {
+      other.toggleAttribute("data-open", other === scene);
+      $("button", other).setAttribute("aria-expanded", String(other === scene));
+    }
+  };
+
+// A page is loaded when the pointer comes to its link, so it opens at once.
+const loaded = new Set([location.pathname]);
+document.addEventListener("pointerover", ({ target }) => {
+  const link = target.closest?.("a[href]");
+  if (!link || link.origin !== location.origin || loaded.has(link.pathname) || !link.pathname.endsWith("/")) return;
+  loaded.add(link.pathname);
+  document.head.append(Object.assign(document.createElement("link"), { rel: "prefetch", href: link.pathname }));
+});
 
 // Pictures open in full size.
 const zoom = $("dialog.zoom");

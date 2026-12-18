@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import Markdoc from "@markdoc/markdoc";
+import { SEARCH } from "./icons.mjs";
 
 const { Tag, nodes } = Markdoc;
 const tokenizer = new Markdoc.Tokenizer({ allowComments: true });
@@ -48,7 +49,7 @@ const only = (node, type) => {
 
 /**
  * The allowed vocabulary of a page. `page` gives the links, pictures and code of one page:
- * link(href), image(src), darkOf(src), code(text, language), diagram(text), csv(src), openapi(src), raw(html), slug(text).
+ * link(href), image(src), darkOf(src), code(text, language), diagram(text), csv(src), svg(src), openapi(src), raw(html), slug(text).
  */
 export function vocabulary(page) {
   const images = (src, attributes) => {
@@ -135,15 +136,43 @@ export function vocabulary(page) {
         },
       },
       hero: {
-        attributes: { title: { type: String, required: true }, tone: { type: String }, image: { type: String }, alt: { type: String } },
+        attributes: { title: { type: String, required: true }, art: { type: String } },
         transform(node, config) {
-          const { title, tone, image, alt } = node.transformAttributes(config);
+          const { title, art } = node.transformAttributes(config);
+          const [lead, ...rest] = node.transformChildren(config).filter((child) => typeof child === "object");
           return new Tag("section", { class: "hero" }, [
-            new Tag("h1", {}, [title, ...(tone ? [" ", new Tag("span", {}, [tone])] : [])]),
-            new Tag("div", { class: "lead" }, node.transformChildren(config)),
-            new Tag("button", { type: "button", class: "search-open wide", "data-search": "" }, ["Найти в документации"]),
-            ...(image ? images(image, { alt: alt ?? "", class: "hero-image" }) : []),
+            new Tag("div", { class: "hero-text" }, [
+              new Tag("h1", {}, [title]),
+              ...(lead ? [new Tag("div", { class: "lead" }, [lead])] : []),
+              new Tag("button", { type: "button", class: "search-open wide", "data-search": "" }, [page.raw(SEARCH), new Tag("span", {}, ["Найти в документации"]), new Tag("kbd", {}, ["⌘K"])]),
+              ...(rest.length ? [new Tag("div", { class: "hero-more" }, rest)] : []),
+            ]),
+            ...(art ? [new Tag("div", { class: "hero-art" }, [page.raw(page.svg(art))])] : []),
           ]);
+        },
+      },
+      showcase: {
+        transform(node, config) {
+          const scenes = [...node.walk()].filter(({ tag }) => tag === "scene");
+          return new Tag("div", { class: "showcase" }, scenes.map((scene, number) => {
+            const { title, image, href, link, alt } = scene.transformAttributes(config);
+            return new Tag("section", { class: "scene", ...(number ? {} : { "data-open": "" }) }, [
+              new Tag("button", { type: "button", "aria-expanded": String(!number) }, [title]),
+              new Tag("div", { class: "scene-text" }, [...scene.transformChildren(config), new Tag("p", {}, [new Tag("a", page.link(href), [link])])]),
+              new Tag("div", { class: "scene-image" }, images(image, { alt })),
+            ]);
+          }));
+        },
+      },
+      scene: {
+        attributes: Object.fromEntries(["title", "image", "href", "link", "alt"].map((name) => [name, { type: String, required: true }])),
+      },
+      columns: { transform: (node, config) => new Tag("div", { class: "columns" }, [...node.walk()].filter(({ tag }) => tag === "column").map((column) => Markdoc.transform(column, config))) },
+      column: {
+        attributes: { title: { type: String, required: true }, href: { type: String, required: true } },
+        transform(node, config) {
+          const { title, href } = node.transformAttributes(config);
+          return new Tag("section", {}, [new Tag("h3", {}, [new Tag("a", page.link(href), [title])]), ...node.transformChildren(config)]);
         },
       },
       br: { selfClosing: true, render: "br" },

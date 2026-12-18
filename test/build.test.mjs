@@ -35,6 +35,11 @@ test("builds pages, copies, search and lists", async () => {
   assert.match(read("docs/guide/second/index.html"), /id="места-хранения-1"/);
   assert.match(read("docs/guide/second/index.html"), /<aside class="callout warning">/);
   assert.match(read("index.html"), /<div class="cards"><a href="\/docs\/guide\/" class="card"><strong>Раздел<\/strong>/);
+  const home = read("index.html");
+  assert.match(home, /class="hero-art"><svg/);
+  assert.equal(home.match(/class="scene"/g).length, 2);
+  assert.equal(home.match(/data-open/g).length, 1);
+  assert.match(home, /class="columns"><section><h3><a href="\/docs\/guide\/"/);
   assert.match(read("docs/guide/index.md"), /^# Раздел целиком\n\nСмотрите/);
   assert.match(read("llms.txt"), /\[Вторая\]\(https:\/\/docs\.example\.org\/docs\/guide\/second\.md\)/);
   assert.match(read("sitemap.xml"), /docs\/guide\/second\//);
