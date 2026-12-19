@@ -66,6 +66,18 @@ test("an internal site is closed for search engines", async () => {
   assert.ok(!existsSync(path.join(out, "sitemap.xml")));
 });
 
+test("every page ends with the help links of the project", async () => {
+  const help = [{ icon: "support", text: "Не нашли ответ?", title: "Напишите нам", href: "https://example.org/support/" }];
+  const { out } = await run(site(), { help });
+  for (const name of ["index.html", "404.html", "docs/guide/index.html"]) {
+    const page = readFileSync(path.join(out, name), "utf8");
+    assert.match(page, /<aside class="help".*Не нашли ответ\? <a href="https:\/\/example\.org\/support\/">Напишите нам<\/a>.*href="\/llms\.txt"/, name);
+  }
+  const closed = await run(site(), { index: false });
+  assert.doesNotMatch(readFileSync(path.join(closed.out, "index.html"), "utf8"), /class="help"/);
+  await assert.rejects(run(site(), { help: [{ ...help[0], icon: "unknown" }] }), /Неизвестный значок/);
+});
+
 test("broken pages stop the build", async () => {
   await failure("[нет](./none.md)", /нет: \.\/none\.md/);
   await failure("[нет](#нигде)", /нет раздела #нигде/);

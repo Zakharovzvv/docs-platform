@@ -16,7 +16,7 @@ The config is a module with a default export. Paths are relative to it.
 | `favicon`, `social` | Addresses of the icon and of the picture for links |
 | `accent` | `{ light, dark }`, one colour for links and the current page |
 | `site` | `{ title, href }`, a link in the header |
-| `help` | `{ text, title, href }`, a line under every page |
+| `help` | List of `{ icon, text, title, href }` under every page. Icons: `support`, `talk`, `learn`, `news`, `ai`. An open site also gets a link to `llms.txt` |
 | `owner`, `footer` | Name and links in the footer |
 | `forbidden` | Regular expressions that must not match any published file |
 | `index` | `false` closes the site for search engines |

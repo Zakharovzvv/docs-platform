@@ -139,7 +139,9 @@ figcaption { padding: 14px 0 16px; color: var(--quiet); font-size: 14px; line-he
 .neighbours { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 72px; padding-top: 24px; border-top: 1px solid var(--hair); }
 .neighbours a { color: var(--ink); font-weight: 600; font-size: 16px; line-height: 24px; } .neighbours a:hover { color: var(--link); }
 .neighbours small { display: block; color: var(--quiet); font-size: 13px; font-weight: 400; } .neighbours .next { text-align: right; }
-.help { margin-top: 40px; color: var(--quiet); font-size: 14px; }
+.help { margin-top: 72px; padding-top: 32px; border-top: 1px solid var(--hair); color: var(--quiet); font-size: 15px; line-height: 24px; } .page .help { margin-top: 48px; }
+.help ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)); gap: 18px 32px; margin: 0; padding: 0; list-style: none; }
+.help li { display: flex; gap: 14px; margin: 0; } .help svg { flex: none; margin-top: 2px; color: var(--link); } .help p { margin: 0; } .help a { display: block; font-weight: 600; }
 .bottom { display: flex; flex-wrap: wrap; gap: 8px 28px; padding: 28px; border-top: 1px solid var(--hair); color: var(--quiet); font-size: 14px; } .bottom p { margin-right: auto; } .bottom a { color: var(--quiet); } .bottom a:hover { color: var(--ink); }
 
 /* Home */
