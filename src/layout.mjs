@@ -1,5 +1,5 @@
 import { escape } from "./data.mjs";
-import { COPY, FILE, MENU, SEARCH, THEME } from "./icons.mjs";
+import { COPY, FILE, HELP, MENU, SEARCH, THEME } from "./icons.mjs";
 
 const firstPage = (section) => section.groups[0]?.pages[0];
 const current = (yes, kind = "page") => (yes ? ` aria-current="${kind}"` : "");
@@ -41,8 +41,18 @@ const footer = (config) =>
     .map(({ title, href }) => `<a href="${escape(href)}">${escape(title)}</a>`)
     .join("")}</footer>`;
 
-const help = (config) =>
-  config.help ? `<p class="help">${escape(config.help.text)} <a href="${escape(config.help.href)}">${escape(config.help.title)}</a></p>` : "";
+// A closed site has no llms.txt for outside readers, so the line about it is only on open ones.
+function help(config) {
+  const lines = [...(config.help ?? [])];
+  if (config.index !== false) lines.push({ icon: "ai", text: "Работаете с ИИ?", title: "Откройте llms.txt", href: "/llms.txt" });
+  if (!lines.length) return "";
+  return `<aside class="help" aria-label="Помощь"><ul>${lines
+    .map(({ icon, text, title, href }) => {
+      if (!HELP[icon]) throw new Error(`Неизвестный значок «${icon}» в help. Есть: ${Object.keys(HELP).join(", ")}`);
+      return `<li>${HELP[icon]}<p>${escape(text)} <a href="${escape(href)}">${escape(title)}</a></p></li>`;
+    })
+    .join("")}</ul></aside>`;
+}
 
 function article({ config, page, body }) {
   const contents = page.headings.filter(({ level }) => level === 2 || level === 3);
