@@ -25,6 +25,8 @@ the page and the heading exist. Addresses of headings follow the rule of GitHub.
 Put files into a `static` folder of the config and use the address from its root:
 `![What is on the picture](/screens/box.webp "Optional caption")`.
 
+A page in another language needs its own pictures, for example `/screens/en/box.webp`.
+
 If the same folder has `dark/box.webp`, the reader sees it in the dark theme.
 Pictures open in full size on a click. Files from other sites are refused.
 

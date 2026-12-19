@@ -49,7 +49,7 @@ const only = (node, type) => {
 
 /**
  * The allowed vocabulary of a page. `page` gives the links, pictures and code of one page:
- * link(href), image(src), darkOf(src), code(text, language), diagram(text), csv(src), svg(src), openapi(src), raw(html), slug(text).
+ * labels, link(href), image(src), darkOf(src), code(text, language), diagram(text), csv(src), svg(src), openapi(src), raw(html), slug(text).
  */
 export function vocabulary(page) {
   const images = (src, attributes) => {
@@ -76,7 +76,7 @@ export function vocabulary(page) {
           const text = plain(node);
           const id = page.slug(text, node.attributes.level);
           const children = node.transformChildren(config);
-          const link = new Tag("a", { class: "anchor", href: `#${id}`, "aria-label": `Ссылка на раздел «${text}»` }, ["#"]);
+          const link = new Tag("a", { class: "anchor", href: `#${id}`, "aria-label": page.labels.anchor(text) }, ["#"]);
           return new Tag(`h${node.attributes.level}`, { id }, node.attributes.level > 1 ? [...children, link] : children);
         },
       },
@@ -144,7 +144,7 @@ export function vocabulary(page) {
             new Tag("div", { class: "hero-text" }, [
               new Tag("h1", {}, [title]),
               ...(lead ? [new Tag("div", { class: "lead" }, [lead])] : []),
-              new Tag("button", { type: "button", class: "search-open wide", "data-search": "" }, [page.raw(SEARCH), new Tag("span", {}, ["Найти в документации"]), new Tag("kbd", {}, ["⌘K"])]),
+              new Tag("button", { type: "button", class: "search-open wide", "data-search": "" }, [page.raw(SEARCH), new Tag("span", {}, [page.labels.searchWide]), new Tag("kbd", {}, ["⌘K"])]),
               ...(rest.length ? [new Tag("div", { class: "hero-more" }, rest)] : []),
             ]),
             ...(art ? [new Tag("div", { class: "hero-art" }, [page.raw(page.svg(art))])] : []),

@@ -21,8 +21,8 @@ All problems are reported together, so one run is enough to see them.
 
 ## Search
 
-The index is a JSON list of page sections, loaded on the first use. `client/search.mjs` cuts endings of
-Russian words (Snowball), accepts a beginning of a word, one wrong letter and the wrong keyboard layout.
+The index is a JSON list of page sections, one for each language, loaded on the first use. `client/search.mjs` cuts
+endings of Russian (Snowball) and English words, accepts a beginning of a word, one wrong letter and the wrong keyboard layout.
 Everything happens in the browser.
 
 ## Cache

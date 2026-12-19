@@ -24,7 +24,7 @@ export async function dev(file, port) {
 
   let timer;
   const later = () => (clearTimeout(timer), (timer = setTimeout(run, 120)));
-  for (const item of [path.resolve(file), ...[config.content, config.diagrams, ...config.static].map((dir) => path.join(config.root, dir))])
+  for (const item of [path.resolve(file), ...[config.content, ...(config.translations ?? []).map(({ content }) => content), config.diagrams, ...config.static].map((dir) => path.join(config.root, dir))])
     if (existsSync(item)) watch(item, { recursive: true }, later);
 
   createServer((request, response) => {
@@ -37,7 +37,7 @@ export async function dev(file, port) {
     let target = path.join(root, path.normalize(decodeURIComponent(new URL(request.url, "http://localhost").pathname)));
     if (existsSync(target) && statSync(target).isDirectory()) target = path.join(target, "index.html");
     const found = target.startsWith(root) && existsSync(target);
-    if (!found) target = path.join(root, "404.html");
+    if (!found) target = path.join(root, /^\/en\//.test(request.url) ? "en" : "", "404.html");
     const type = TYPES[path.extname(target)] ?? "application/octet-stream";
     response.writeHead(found ? 200 : 404, { "content-type": /text|json|xml|script/.test(type) ? `${type}; charset=utf-8` : type, "cache-control": "no-store" });
     createReadStream(target).on("error", () => response.end()).pipe(response);

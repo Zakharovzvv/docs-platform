@@ -16,8 +16,17 @@ const NOUN = ending(
   "иями|ями|ами|ией|иям|ием|иях|ев|ов|ие|ье|еи|ии|ей|ой|ий|ям|ем|ам|ом|ах|ях|ию|ью|ия|ья|а|е|и|й|о|у|ы|ь|ю|я",
 );
 
-/** Snowball stemmer for Russian. Words in other alphabets stay as they are. */
+/** Cuts the endings of English words: plural, -ing, -ed and the last silent e. */
+function stemEnglish(word) {
+  const one = word.replace(/ie[sd]$/, "y").replace(/(ss|sh|ch|x)es$/, "$1").replace(/([^sui])s$/, "$1");
+  const cut = one.replace(/(?<!e)ed$|ing$/, "");
+  if (cut === one || cut.length < 3 || !/[aeiouy]/.test(cut)) return one.replace(/e$/, "");
+  return cut.replace(/([^aeiouylsz])\1$/, "$1");
+}
+
+/** Snowball stemmer for Russian and a light one for English. Words in other alphabets stay as they are. */
 export function stem(word) {
+  if (/^[a-z]{4,}$/.test(word)) return stemEnglish(word);
   const at = [...word].findIndex((letter) => VOWELS.includes(letter));
   if (at < 0) return word;
   const head = word.slice(0, at + 1);
@@ -137,7 +146,7 @@ export function createSearch(sections) {
 /** Pieces of text around the first found word: [[text, isFound], …]. */
 export function excerpt(text, query, length = 150) {
   const wanted = [...words(query), ...words(otherLayout(query))].map(stem);
-  const hit = (word) => wanted.some((base) => base.length > 1 && normal(word).startsWith(base));
+  const hit = (word) => wanted.some((base) => base.length > 1 && (normal(word).startsWith(base) || stem(normal(word)) === base));
   const pieces = text.split(/([\p{L}\p{N}]+)/u);
   let first = pieces.findIndex((piece, i) => i % 2 && hit(piece));
   if (first < 0) first = 0;

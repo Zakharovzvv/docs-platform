@@ -6,7 +6,8 @@ The config is a module with a default export. Paths are relative to it.
 | --- | --- |
 | `name`, `title` | Name of the product and of the site |
 | `url` | Address of the site, used in the sitemap and in `llms.txt` |
-| `lang` | Language of the page, `ru` by default. Labels of the reader are in Russian |
+| `lang` | Main language of the site, `ru` by default. The reader has texts in `ru` and `en`, see `client/labels.mjs` |
+| `translations` | The same site in other languages, see below |
 | `content` | Folder with pages. `index.md` is the home page |
 | `base` | Prefix of the other pages, for example `/docs/` |
 | `static` | Folders copied to the root of the site |
@@ -22,6 +23,20 @@ The config is a module with a default export. Paths are relative to it.
 | `paragraph` | The longest allowed paragraph, list item or table cell, in characters. A longer one stops the build. No limit by default |
 | `index` | `false` closes the site for search engines |
 | `diagrams` | Folder with drawn diagrams, `diagrams` by default |
+
+## Translations
+
+```js
+translations: [
+  { lang: "en", title: "Product documentation", content: "docs-en", menuTitles: { Начало: "Start", Задачи: "Tasks" } },
+],
+```
+
+Pages of a translation have the same file names in their own folder and open under `/en/`. Addresses of the main
+language do not change. The menu is taken from the main language, `menuTitles` gives the names of its sections and groups.
+A translation may replace `name`, `site`, `help`, `footer`, `owner` and `social`. Everything else is shared.
+
+The header gets a link to the same page in the other language. The build stops if a page or a menu title has no pair.
 
 ## Menu
 

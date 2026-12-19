@@ -1,6 +1,6 @@
 {
   "name": "@promtech/docs-platform",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "description": "Documentation sites from Markdown: Markdoc, one design, local search, no external requests.",
   "license": "UNLICENSED",
   "private": false,

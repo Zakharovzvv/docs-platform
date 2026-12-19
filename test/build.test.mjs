@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
-import { appendFileSync, cpSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { build, loadConfig } from "../src/build.mjs";
+import { LABELS } from "../client/labels.mjs";
 import { parseCsv } from "../src/data.mjs";
 
 const sample = new URL("./site/", import.meta.url).pathname;
@@ -45,7 +46,7 @@ test("builds pages, copies, search and lists", async () => {
   assert.match(read("sitemap.xml"), /docs\/guide\/second\//);
   assert.ok(existsSync(path.join(out, "404.html")));
   const assets = /\/_docs\/\w+/.exec(page)[0];
-  const sections = JSON.parse(read(`${assets}/search.json`));
+  const sections = JSON.parse(read(`${assets}/search.ru.json`));
   assert.ok(sections.some(({ url }) => url === "/docs/guide/second/#места-хранения-1"));
   assert.ok(!sections.some(({ heading }) => heading.includes("#")));
 });
@@ -71,7 +72,8 @@ test("every page ends with the help links of the project", async () => {
   const { out } = await run(site(), { help });
   for (const name of ["index.html", "404.html", "docs/guide/index.html"]) {
     const page = readFileSync(path.join(out, name), "utf8");
-    assert.match(page, /<aside class="help".*Не нашли ответ\? <a href="https:\/\/example\.org\/support\/">Напишите нам<\/a>.*href="\/llms\.txt".*markdoc\.dev/, name);
+    assert.match(page, /<aside class="help".*Не нашли ответ\? <a href="https:\/\/example\.org\/support\/">Напишите нам<\/a>.*href="\/llms\.txt"/, name);
+    assert.doesNotMatch(page, /markdoc/i, name);
   }
   const closed = await run(site(), { index: false });
   assert.doesNotMatch(readFileSync(path.join(closed.out, "index.html"), "utf8"), /class="help"/);
@@ -116,4 +118,52 @@ test("a drawing is a part of the page and has a layout for phones", async () => 
   const page = readFileSync(path.join(out, "docs/guide/second/index.html"), "utf8");
   assert.match(page, /<figure class="drawing"><div role="img" aria-label="Путь"><div class="wide-only"><svg[\s\S]+<div class="narrow-only"><svg[\s\S]+<figcaption>Подпись<\/figcaption>/);
   await failure('{% drawing src="/none.svg" alt="Нет" /%}', /нет файла \/none\.svg/);
+});
+
+const english = {
+  "index.md": "---\ntitle: Home\ndescription: A test site.\n---\n{% hero title=\"Sample\" %}\nShort.\n{% /hero %}\n",
+  "guide/index.md": "---\ntitle: Section\ndescription: First page.\n---\nSee [the second](./second.md#storage-places).\n\n```json\n{}\n```\n",
+  "guide/second.md": "---\ntitle: Second\ndescription: Placing aliquots.\n---\n## Storage places\n\nAliquots are placed in storage.\n\n## Boxes\n\nText.\n",
+};
+const translated = (change = {}) => {
+  const dir = site();
+  for (const [name, text] of Object.entries({ ...english, ...change })) {
+    if (text === null) continue;
+    mkdirSync(path.dirname(path.join(dir, "docs-en", name)), { recursive: true });
+    writeFileSync(path.join(dir, "docs-en", name), text);
+  }
+  return dir;
+};
+const translations = [{ lang: "en", name: "Sample", title: "Sample documentation", content: "docs-en", menuTitles: { Начало: "Start", Задачи: "Tasks" } }];
+
+test("a translation repeats every page under its prefix", async () => {
+  const { pages, out } = await run(translated(), { translations });
+  const read = (name) => readFileSync(path.join(out, name), "utf8");
+  assert.equal(pages, 6);
+  const page = read("en/docs/guide/index.html");
+  assert.match(page, /<html lang="en">/);
+  assert.match(page, /href="\/en\/docs\/guide\/second\/#storage-places"/);
+  assert.match(page, /<a class="language" href="\/docs\/guide\/" hreflang="ru"/);
+  assert.match(page, /hreflang="ru" href="https:\/\/docs\.example\.org\/docs\/guide\/"/);
+  assert.match(page, /hreflang="x-default" href="https:\/\/docs\.example\.org\/docs\/guide\/"/);
+  for (const name of ["en/index.html", "en/404.html", "en/docs/guide/index.html", "en/docs/guide/second/index.html", "en/llms.txt"])
+    assert.doesNotMatch(read(name).replace(/title="Русский"/g, ""), /[А-Яа-яЁё]/, name);
+  assert.match(read("docs/guide/index.html"), /<a class="language" href="\/en\/docs\/guide\/" hreflang="en"/);
+  assert.match(read("docs/guide/index.html"), /<html lang="ru">/);
+  assert.match(read("sitemap.xml"), /\/docs\/guide\/<[\s\S]*\/en\/docs\/guide\/</);
+  const assets = /\/_docs\/\w+/.exec(page)[0];
+  assert.ok(JSON.parse(read(`${assets}/search.en.json`)).every(({ url }) => url.startsWith("/en/")));
+  assert.ok(JSON.parse(read(`${assets}/search.ru.json`)).every(({ url }) => !url.startsWith("/en/")));
+});
+
+test("a page or a menu title without a pair stops the build", async () => {
+  await assert.rejects(run(translated({ "guide/second.md": null }), { translations }), /\[en\] нет страницы guide\/second\.md, она есть на языке ru/);
+  await assert.rejects(run(translated({ "new.md": english["index.md"] }), { translations }), /нет страницы new\.md, она есть на языке en/);
+  await assert.rejects(run(translated(), { translations: [{ ...translations[0], menuTitles: { Начало: "Start" } }] }), /нет перевода «Задачи»/);
+  await assert.rejects(run(translated(), { translations: [{ ...translations[0], lang: "xx" }] }), /нет текстов для языка «xx»/);
+});
+
+test("the reader has the same texts in every language", () => {
+  const keys = (value) => (typeof value === "object" ? Object.entries(value).map(([key, item]) => [key, keys(item)]) : typeof value);
+  assert.deepEqual(keys(LABELS.en), keys(LABELS.ru));
 });
