@@ -108,3 +108,12 @@ test("stops on a wall of text when the limit is set", async () => {
   await run(dir);
   await assert.rejects(run(dir, limit), /guide\/second\.md:\d+ сплошной текст, знаков: 359, можно до 300/);
 });
+
+test("a drawing is a part of the page and has a layout for phones", async () => {
+  const dir = site();
+  appendFileSync(path.join(dir, "docs/guide/second.md"), '\n{% drawing src="/icon.svg" narrow="/icon.svg" alt="Путь" caption="Подпись" /%}\n');
+  const { out } = await run(dir);
+  const page = readFileSync(path.join(out, "docs/guide/second/index.html"), "utf8");
+  assert.match(page, /<figure class="drawing"><div role="img" aria-label="Путь"><div class="wide-only"><svg[\s\S]+<div class="narrow-only"><svg[\s\S]+<figcaption>Подпись<\/figcaption>/);
+  await failure('{% drawing src="/none.svg" alt="Нет" /%}', /нет файла \/none\.svg/);
+});

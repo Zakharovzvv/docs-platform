@@ -151,6 +151,18 @@ export function vocabulary(page) {
           ]);
         },
       },
+      drawing: {
+        selfClosing: true,
+        attributes: { src: { type: String, required: true }, alt: { type: String, required: true }, narrow: { type: String }, caption: { type: String } },
+        transform(node, config) {
+          const { src, narrow, alt, caption } = node.transformAttributes(config);
+          const part = (file, name) => new Tag("div", { class: name }, [page.raw(page.svg(file))]);
+          return new Tag("figure", { class: "drawing" }, [
+            new Tag("div", { role: "img", "aria-label": alt }, narrow ? [part(src, "wide-only"), part(narrow, "narrow-only")] : [part(src)]),
+            ...(caption ? [new Tag("figcaption", {}, [caption])] : []),
+          ]);
+        },
+      },
       showcase: {
         transform(node, config) {
           const scenes = [...node.walk()].filter(({ tag }) => tag === "scene");

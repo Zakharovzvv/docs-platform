@@ -35,6 +35,7 @@ Pictures open in full size on a click. Files from other sites are refused.
 | `{% callout type="warning" title="Title" %}Text{% /callout %}` | A note. Types: `note`, `tip`, `warning` |
 | `{% cards %}{% card title="Title" href="page.md" %}Text{% /card %}{% /cards %}` | A grid of links |
 | `{% hero title="Title" art="/art.svg" %}First paragraph, then links{% /hero %}` | The top of the home page with the search and an SVG drawing |
+| `{% drawing src="/way.svg" narrow="/way-narrow.svg" alt="What is drawn" caption="" /%}` | An SVG drawing inside the page. `narrow` is an optional layout for phones |
 | `{% showcase %}{% scene title="" image="" alt="" href="" link="" %}Text{% /scene %}{% /showcase %}` | Numbered steps on the left, a screen of the product on the right |
 | `{% columns %}{% column title="Title" href="page.md" %}List{% /column %}{% /columns %}` | Lists of links in three columns |
 | `{% br /%}` | A line break in a table cell |
@@ -43,8 +44,8 @@ Pictures open in full size on a click. Files from other sites are refused.
 
 A tag that is not in the list stops the build.
 
-The drawing of `hero` becomes a part of the page. Give its classes their own prefix, for example `art-`, so they do not
-meet the styles of the page. It may follow the dark theme with `:root[data-theme="dark"]`.
+The drawings of `hero` and `drawing` become a part of the page. Give their classes their own prefix, for example `art-`, so they do not
+meet the styles of the page. They may use its colours, such as `var(--link)`, and follow the dark theme with `:root[data-theme="dark"]`.
 
 ## Diagrams
 
