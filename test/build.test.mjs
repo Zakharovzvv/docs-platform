@@ -99,3 +99,12 @@ test("every page is in the menu exactly once", async () => {
 test("reads quoted cells of CSV", () => {
   assert.deepEqual(parseCsv('a,b\n"x, ""y""","1\n2"\n'), [["a", "b"], ['x, "y"', "1\n2"]]);
 });
+
+test("stops on a wall of text when the limit is set", async () => {
+  const dir = site();
+  const limit = { paragraph: 300 };
+  await run(dir, limit);
+  appendFileSync(path.join(dir, "docs/guide/second.md"), `\n- ${"слово ".repeat(60)}\n`);
+  await run(dir);
+  await assert.rejects(run(dir, limit), /guide\/second\.md:\d+ сплошной текст, знаков: 359, можно до 300/);
+});

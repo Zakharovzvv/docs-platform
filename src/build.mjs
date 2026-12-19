@@ -7,7 +7,7 @@ import { bundledLanguages, createHighlighter } from "shiki";
 import { escape, frontmatter, openapiList, parseCsv } from "./data.mjs";
 import { size } from "./images.mjs";
 import { render } from "./layout.mjs";
-import { diagramName, diagramOf, html, parse, plain, problems as tagProblems, slugger, transform, vocabulary } from "./markdown.mjs";
+import { diagramName, diagramOf, html, longTexts, parse, plain, problems as tagProblems, slugger, transform, vocabulary } from "./markdown.mjs";
 import { buildMenu } from "./menu.mjs";
 
 const client = new URL("../client/", import.meta.url).pathname;
@@ -137,6 +137,7 @@ function renderPage(page, { config, pages, files, code, links, problems }) {
   };
   const markdoc = vocabulary(tools);
   problems.push(...tagProblems(page.ast, markdoc, page.name));
+  if (config.paragraph) problems.push(...longTexts(page.ast, config.paragraph, page.name));
   const tree = [transform(page.ast, markdoc)].flat(Infinity).filter((node) => node != null);
   // The first heading of the page is shown by the layout.
   const top = tree.findIndex((node) => node.name === "h1");
