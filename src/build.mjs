@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { bundledLanguages, createHighlighter } from "shiki";
+import { LABELS } from "../client/labels.mjs";
 import { escape, frontmatter, openapiList, parseCsv } from "./data.mjs";
 import { size } from "./images.mjs";
 import { render } from "./layout.mjs";
@@ -32,7 +33,21 @@ const walk = (dir) =>
 export async function loadConfig(file) {
   const root = path.dirname(path.resolve(file));
   const { default: config } = await import(`${pathToFileURL(path.resolve(file))}?at=${Date.now()}`);
-  return { diagrams: "diagrams", static: [], menu: [], base: "/", ...config, root };
+  return { diagrams: "diagrams", static: [], menu: [], base: "/", lang: "ru", ...config, root };
+}
+
+/** The site in its main language and its translations. A translation repeats every page under its own prefix, for example /en/. */
+function editionsOf(config) {
+  const inMenu = (items, titles, lost) => items.map((item) => (typeof item === "string" ? item : { title: titles[item.title] ?? (lost.push(item.title), item.title), pages: inMenu(item.pages, titles, lost) }));
+  return [config, ...(config.translations ?? [])].map((own, number) => {
+    const prefix = number ? `/${own.lang}` : "";
+    const problems = [];
+    if (!LABELS[own.lang]) throw new DocsError([`нет текстов для языка «${own.lang}». Есть: ${Object.keys(LABELS).join(", ")}`]);
+    const lost = [];
+    const menu = number ? inMenu(config.menu, own.menuTitles ?? {}, lost) : config.menu;
+    problems.push(...lost.map((title) => `меню: нет перевода «${title}» в menuTitles`));
+    return { config: { ...config, ...own, menu, base: prefix + config.base, home: `${prefix}/` }, labels: LABELS[own.lang], problems };
+  });
 }
 
 function loadPages(config, problems) {
@@ -45,9 +60,9 @@ function loadPages(config, problems) {
       const { data, body } = frontmatter(readFileSync(file, "utf8"), name);
       for (const field of ["title", "description"]) if (!data[field]) problems.push(`${name}: нет поля ${field}`);
       const home = id === "index";
-      const url = home ? "/" : `${config.base}${id.replace(/(^|\/)index$/, "$1").replace(/\/?$/, "/")}`;
+      const url = home ? config.home : `${config.base}${id.replace(/(^|\/)index$/, "$1").replace(/\/?$/, "/")}`;
       pages.set(id, {
-        id, name, file, home, url, body,
+        id, name, file, home, url, body, lang: config.lang,
         source: `${config.base}${name}`,
         title: data.title, label: data.label ?? data.title, description: data.description,
         ast: parse(body, name), headings: [], ids: new Set(),
@@ -61,18 +76,18 @@ function loadPages(config, problems) {
 
 async function highlighter(pages) {
   const used = new Set();
-  for (const { ast } of pages.values()) for (const node of ast.walk()) if (node.type === "fence") used.add(node.attributes.language);
+  for (const { ast } of pages) for (const node of ast.walk()) if (node.type === "fence") used.add(node.attributes.language);
   const langs = [...used].filter((name) => name in bundledLanguages);
   const shiki = await createHighlighter({ themes: ["github-dark-default"], langs });
-  return (text, language) =>
-    `<div class="code"><div class="code-bar"><span>${language && language !== "text" ? escape(language) : ""}</span><button type="button" data-copy aria-label="Скопировать код">Скопировать</button></div>${shiki.codeToHtml(text, {
+  return (text, language, labels) =>
+    `<div class="code"><div class="code-bar"><span>${language && language !== "text" ? escape(language) : ""}</span><button type="button" data-copy aria-label="${labels.copyCode}">${labels.copy}</button></div>${shiki.codeToHtml(text, {
       lang: langs.includes(language) ? language : "text",
       theme: "github-dark-default",
     })}</div>`;
 }
 
 /** Renders the text of one page and collects what it refers to. */
-function renderPage(page, { config, pages, files, code, links, problems }) {
+function renderPage(page, { config, labels, pages, files, code, links, problems }) {
   const raw = [];
   const slug = slugger();
   const at = (text) => problems.push(`${page.name}: ${text}`);
@@ -86,6 +101,7 @@ function renderPage(page, { config, pages, files, code, links, problems }) {
     return file ? readFileSync(file, "utf8") : "";
   };
   const tools = {
+    labels,
     slug(text, level) {
       const id = slug(text);
       page.ids.add(id);
@@ -133,7 +149,7 @@ function renderPage(page, { config, pages, files, code, links, problems }) {
     svg: (src) => read(src),
     openapi: (src) => openapiList(read(src)),
     raw: (text) => ({ $$mdtype: "Tag", name: "x-raw", attributes: { id: raw.push(text) - 1 }, children: [] }),
-    code,
+    code: (text, language) => code(text, language, labels),
   };
   const markdoc = vocabulary(tools);
   problems.push(...tagProblems(page.ast, markdoc, page.name));
@@ -186,26 +202,33 @@ export async function build(config, { out = config.out, reload = "" } = {}) {
   const drawn = path.join(config.root, config.diagrams);
   for (const file of walk(drawn)) files.set(`/diagrams/${path.basename(file)}`, file);
 
-  const pages = loadPages(config, problems);
-  if (!pages.has("index")) problems.push("нет главной страницы index.md");
   if (!files.has(config.favicon)) problems.push(`нет файла ${config.favicon}`);
-  const sections = buildMenu(config.menu, pages, "index", problems);
 
-  const links = [];
-  const code = await highlighter(pages);
-  const bodies = new Map([...pages.values()].map((page) => [page, renderPage(page, { config, pages, files, code, links, problems })]));
-  for (const { from, to, hash } of links)
-    if (hash && !to.ids.has(hash)) problems.push(`${from.name}: нет раздела #${hash} на странице ${to.name}`);
+  const editions = editionsOf(config);
+  for (const edition of editions) edition.pages = loadPages(edition.config, edition.problems);
+  const code = await highlighter(editions.flatMap(({ pages }) => [...pages.values()]));
+  for (const edition of editions) {
+    const { pages, problems } = edition;
+    if (!pages.has("index")) problems.push("нет главной страницы index.md");
+    for (const other of editions) for (const id of other.pages.keys()) if (!pages.has(id)) problems.push(`нет страницы ${id}.md, она есть на языке ${other.config.lang}`);
+    for (const page of pages.values()) page.editions = editions.map((other) => other.pages.get(page.id)).filter(Boolean);
+    edition.sections = buildMenu(edition.config.menu, pages, "index", problems);
+    const links = [];
+    edition.bodies = new Map([...pages.values()].map((page) => [page, renderPage(page, { ...edition, files, code, links })]));
+    for (const { from, to, hash } of links)
+      if (hash && !to.ids.has(hash)) problems.push(`${from.name}: нет раздела #${hash} на странице ${to.name}`);
+  }
+  problems.push(...editions.flatMap((edition, number) => edition.problems.map((text) => (number ? `[${edition.config.lang}] ${text}` : text))));
   if (problems.length) throw new DocsError(problems);
 
-  const search = JSON.stringify([...pages.values()].filter(({ home }) => !home).flatMap((page) => page.sections));
   const accent = `:root{--accent:${config.accent?.light ?? "#2563eb"};--accent-dark:${config.accent?.dark ?? "#5493f8"}}\n`;
-  const parts = { "site.css": accent + readFileSync(`${client}site.css`, "utf8"), "search.json": search };
-  for (const name of ["app.js", "search.mjs", "theme.js"]) parts[name] = readFileSync(client + name, "utf8");
+  const parts = { "site.css": accent + readFileSync(`${client}site.css`, "utf8") };
+  for (const { config, pages } of editions)
+    parts[`search.${config.lang}.json`] = JSON.stringify([...pages.values()].filter(({ home }) => !home).flatMap((page) => page.sections));
+  for (const name of ["app.js", "labels.mjs", "search.mjs", "theme.js"]) parts[name] = readFileSync(client + name, "utf8");
   if (reload) parts["app.js"] += reload;
   const version = createHash("sha256").update(JSON.stringify(parts)).digest("hex").slice(0, 12);
   const assets = `/_docs/${version}`;
-  const logo = config.logo ? readFileSync(path.join(config.root, config.logo), "utf8") : `<b>${escape(config.name)}</b>`;
 
   rmSync(target, { recursive: true, force: true });
   const write = (url, text) => {
@@ -213,30 +236,34 @@ export async function build(config, { out = config.out, reload = "" } = {}) {
     mkdirSync(path.dirname(file), { recursive: true });
     writeFileSync(file, text);
   };
-  const used = new Set([...pages.values()].flatMap(({ ast }) => [...ast.walk()].filter((node) => node.attributes.language === "plantuml").map((node) => diagramName(diagramOf(node.attributes.content).source))));
+  const used = new Set(editions.flatMap(({ pages }) => [...pages.values()]).flatMap(({ ast }) => [...ast.walk()].filter((node) => node.attributes.language === "plantuml").map((node) => diagramName(diagramOf(node.attributes.content).source))));
   for (const [url, file] of files) if (!url.startsWith("/diagrams/") || used.has(path.basename(url))) (mkdirSync(path.dirname(path.join(target, url)), { recursive: true }), cpSync(file, path.join(target, url)));
   for (const [name, text] of Object.entries(parts)) write(`${assets}/${name}`, text);
   for (const name of FONT_FILES) cpSync(path.join(fonts, name), path.join(target, assets, name));
 
-  const view = { config, sections, assets, logo };
-  for (const [page, body] of bodies) {
-    write(`${page.url}index.html`, render({ ...view, page, body }));
-    write(page.source, `# ${page.heading}\n\n${page.body.trim().replace(/^# .+\n+/, "")}\n`);
-  }
-  const missing = { missing: true, url: "/404", title: "Страница не найдена", description: "", headings: [] };
-  write("404.html", render({ ...view, page: missing, body: `<h1>Такой страницы нет</h1><p class="lead">Проверьте адрес или найдите нужное по словам.</p><button type="button" class="search-open wide" data-search>Найти в документации</button><p><a href="/">На главную</a></p>` }));
-
-  const all = [pages.get("index"), ...sections.flatMap(({ groups }) => groups.flatMap((group) => group.pages))];
   const address = (url) => new URL(url, config.url).href;
   const open = config.index !== false;
+  for (const { config, labels, pages, sections, bodies } of editions) {
+    const logo = config.logo ? readFileSync(path.join(config.root, config.logo), "utf8") : `<b>${escape(config.name)}</b>`;
+    const view = { config, sections, assets, logo };
+    for (const [page, body] of bodies) {
+      write(`${page.url}index.html`, render({ ...view, page, body }));
+      write(page.source, `# ${page.heading}\n\n${page.body.trim().replace(/^# .+\n+/, "")}\n`);
+    }
+    const { title, heading, text, home } = labels.missing;
+    const missing = { missing: true, url: `${config.home}404`, title, description: "", headings: [], lang: config.lang, editions: editions.map((other) => ({ lang: other.config.lang, url: other.config.home })) };
+    write(`${config.home}404.html`, render({ ...view, page: missing, body: `<h1>${heading}</h1><p class="lead">${text}</p><button type="button" class="search-open wide" data-search>${labels.searchWide}</button><p><a href="${config.home}">${home}</a></p>` }));
+    write(`${config.home}llms.txt`, `# ${config.title}\n\n> ${pages.get("index").description}\n${sections.map(({ title, groups }) => `\n## ${title}\n\n${groups.flatMap((group) => group.pages).map((page) => `- [${page.title}](${address(page.source)}): ${page.description}`).join("\n")}\n`).join("")}`);
+  }
+
   write("robots.txt", open ? `User-agent: *\nAllow: /\nSitemap: ${address("/sitemap.xml")}\n` : "User-agent: *\nDisallow: /\n");
+  const all = editions.flatMap(({ pages, sections }) => [pages.get("index"), ...sections.flatMap(({ groups }) => groups.flatMap((group) => group.pages))]);
   if (open) write("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${all.map(({ url }) => `<url><loc>${address(url)}</loc></url>`).join("\n")}\n</urlset>\n`);
-  write("llms.txt", `# ${config.title}\n\n> ${pages.get("index").description}\n${sections.map(({ title, groups }) => `\n## ${title}\n\n${groups.flatMap((group) => group.pages).map((page) => `- [${page.title}](${address(page.source)}): ${page.description}`).join("\n")}\n`).join("")}`);
 
   checkOutput(target, config.forbidden ?? [], problems);
   if (problems.length) {
     rmSync(target, { recursive: true, force: true });
     throw new DocsError(problems);
   }
-  return { pages: pages.size, out: target };
+  return { pages: all.length, out: target };
 }

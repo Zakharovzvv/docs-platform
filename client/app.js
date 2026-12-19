@@ -1,8 +1,10 @@
+import { LABELS } from "./labels.mjs";
 import { createSearch, excerpt } from "./search.mjs";
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const root = document.documentElement;
+const labels = LABELS[root.lang];
 
 // Theme. Until the reader chooses one, the page follows the system.
 $("[data-theme-switch]").onclick = () => {
@@ -56,9 +58,9 @@ async function copy(button, text) {
   const before = label.textContent;
   try {
     await navigator.clipboard.writeText(await text());
-    label.textContent = "Скопировано";
+    label.textContent = labels.copied;
   } catch {
-    label.textContent = "Не удалось";
+    label.textContent = labels.notCopied;
   }
   setTimeout(() => (label.textContent = before), 1600);
 }
@@ -115,7 +117,7 @@ let search;
 let chosen = -1;
 
 const load = () =>
-  (search ??= fetch(new URL("search.json", import.meta.url))
+  (search ??= fetch(new URL(`search.${root.lang}.json`, import.meta.url))
     .then((answer) => (answer.ok ? answer.json() : Promise.reject(new Error(String(answer.status)))))
     .then(createSearch)
     .catch((error) => {
@@ -152,9 +154,9 @@ async function show() {
     const run = await load();
     if (query !== input.value.trim()) return;
     results = run(query);
-    state.textContent = !query ? "Введите слово, название раздела или действие" : results.length ? "" : `По запросу «${query}» ничего не найдено`;
+    state.textContent = !query ? labels.empty : results.length ? "" : labels.nothing(query);
   } catch {
-    state.textContent = "Поиск не загрузился. Обновите страницу";
+    state.textContent = labels.broken;
   }
   found.replaceChildren(
     ...results.map((result, i) => {

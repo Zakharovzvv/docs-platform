@@ -34,3 +34,16 @@ test("nothing is found for an unknown or empty query", () => {
 test("marks the found word", () => {
   assert.ok(excerpt("Создайте карточку пациента", "пациентов").some(([text, hit]) => hit && text === "пациента"));
 });
+
+test("finds English words by another form and with the Russian layout", () => {
+  for (const forms of [["aliquot", "aliquots"], ["place", "places", "placed", "placing"], ["study", "studies"], ["box", "boxes"], ["storage"], ["scan", "scanned", "scanning"]])
+    assert.equal(new Set(forms.map(stem)).size, 1, forms.map(stem).join());
+  const search = createSearch([
+    { url: "/en/a", title: "Storage", heading: "", text: "Aliquots are placed in the cells of a box" },
+    { url: "/en/b", title: "Studies", heading: "Imaging", text: "Open the images of the patient" },
+  ]);
+  assert.equal(search("placing boxes")[0]?.url, "/en/a");
+  assert.equal(search("study")[0]?.url, "/en/b");
+  assert.equal(search("фдшйгще")[0]?.url, "/en/a");
+  assert.ok(excerpt("Two studies of a patient", "study").some(([text, hit]) => hit && text === "studies"));
+});
