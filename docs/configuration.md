@@ -19,6 +19,7 @@ The config is a module with a default export. Paths are relative to it.
 | `help` | List of `{ icon, text, title, href }` under every page. Icons: `support`, `talk`, `learn`, `news`, `ai`. An open site also gets a link to `llms.txt` |
 | `owner`, `footer` | Name and links in the footer |
 | `forbidden` | Regular expressions that must not match any published file |
+| `paragraph` | The longest allowed paragraph, list item or table cell, in characters. A longer one stops the build. No limit by default |
 | `index` | `false` closes the site for search engines |
 | `diagrams` | Folder with drawn diagrams, `diagrams` by default |
 

@@ -205,6 +205,17 @@ export const problems = (ast, config, file) =>
     .filter(({ error }) => ["critical", "error"].includes(error.level))
     .map(({ error, lines }) => `${file}:${(lines?.[0] ?? 0) + 1} ${error.message}`);
 
+/** Paragraphs and list items that are too long to read at a glance. */
+export function longTexts(ast, limit, file) {
+  const found = [];
+  for (const node of ast.walk()) {
+    // Every tag inside a line is a text of its own.
+    const text = ["inline", "tag"].includes(node.type) ? plain(node.children.filter(({ type, inline }) => type !== "tag" && inline)).trim() : "";
+    if (text.length > limit) found.push(`${file}:${(node.lines?.[0] ?? 0) + 1} сплошной текст, знаков: ${text.length}, можно до ${limit}. Разбейте на шаги, список или таблицу: «${text.slice(0, 40)}…»`);
+  }
+  return found;
+}
+
 export const transform = Markdoc.transform;
 export const html = Markdoc.renderers.html;
 export { Tag };
