@@ -44,14 +44,14 @@ const footer = (config) =>
 // A closed site has no llms.txt for outside readers, so the line about it is only on open ones.
 function help(config) {
   const lines = [...(config.help ?? [])];
-  if (config.index !== false) lines.push({ icon: "ai", text: "Работаете с ИИ?", title: "Откройте llms.txt", href: "/llms.txt" });
+  if (config.index !== false) lines.push({ icon: "ai", text: "LLM?", title: "Прочитайте llms.txt", href: "/llms.txt" });
   if (!lines.length) return "";
   return `<aside class="help" aria-label="Помощь"><ul>${lines
     .map(({ icon, text, title, href }) => {
       if (!HELP[icon]) throw new Error(`Неизвестный значок «${icon}» в help. Есть: ${Object.keys(HELP).join(", ")}`);
-      return `<li>${HELP[icon]}<p>${escape(text)} <a href="${escape(href)}">${escape(title)}</a></p></li>`;
+      return `<li>${HELP[icon]}<p>${escape(text)} <a href="${escape(href)}">${escape(title)}</a>.</p></li>`;
     })
-    .join("")}</ul></aside>`;
+    .join("")}</ul><p>Работает на <a href="https://markdoc.dev">Markdoc</a></p></aside>`;
 }
 
 function article({ config, page, body }) {
