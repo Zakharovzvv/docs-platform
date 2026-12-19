@@ -71,7 +71,7 @@ test("every page ends with the help links of the project", async () => {
   const { out } = await run(site(), { help });
   for (const name of ["index.html", "404.html", "docs/guide/index.html"]) {
     const page = readFileSync(path.join(out, name), "utf8");
-    assert.match(page, /<aside class="help".*Не нашли ответ\? <a href="https:\/\/example\.org\/support\/">Напишите нам<\/a>.*href="\/llms\.txt"/, name);
+    assert.match(page, /<aside class="help".*Не нашли ответ\? <a href="https:\/\/example\.org\/support\/">Напишите нам<\/a>.*href="\/llms\.txt".*markdoc\.dev/, name);
   }
   const closed = await run(site(), { index: false });
   assert.doesNotMatch(readFileSync(path.join(closed.out, "index.html"), "utf8"), /class="help"/);
