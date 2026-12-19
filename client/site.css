@@ -114,6 +114,8 @@ figure:not(.diagram):has(img) { padding: 28px 28px 0; border-radius: 16px; backg
 figure:not(.diagram):not(:has(figcaption)) { padding-bottom: 28px; }
 figure.diagram img { margin: auto; padding: 24px; border: 1px solid var(--hair); border-radius: 16px; background: #fff; box-shadow: none; }
 :root[data-theme="dark"] .light-only, :root:not([data-theme="dark"]) .dark-only { display: none !important; }
+figure.drawing svg { display: block; width: 100%; height: auto; } .narrow-only { display: none; }
+@media (max-width: 640px) { .narrow-only { display: block; } .wide-only { display: none; } }
 figcaption { padding: 14px 0 16px; color: var(--quiet); font-size: 14px; line-height: 20px; }
 
 .callout { margin-top: 24px; padding: 2px 0 2px 18px; border-left: 3px solid var(--link); font-size: 15px; line-height: 25px; }
