@@ -1,6 +1,6 @@
 {
   "name": "@promtech/docs-platform",
-  "version": "2.4.0",
+  "version": "2.5.0-rc.3",
   "description": "Documentation sites from Markdown: Markdoc, one design, local search, no external requests.",
   "license": "UNLICENSED",
   "private": false,
@@ -14,7 +14,9 @@
   },
   "exports": {
     ".": "./src/build.mjs",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./wiki": "./src/wiki.mjs",
+    "./product": "./src/product.mjs"
   },
   "files": [
     "bin",
