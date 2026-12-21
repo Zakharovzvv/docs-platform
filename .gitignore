@@ -3,3 +3,6 @@ build/
 *.log
 .DS_Store
 *.tgz
+
+.packages/
+dist/

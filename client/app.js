@@ -6,21 +6,6 @@ const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const root = document.documentElement;
 const labels = LABELS[root.lang];
 
-// Theme. Until the reader chooses one, the page follows the system.
-$("[data-theme-switch]").onclick = () => {
-  root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
-  try {
-    localStorage.setItem("docs-theme", root.dataset.theme);
-  } catch {}
-};
-matchMedia("(prefers-color-scheme: dark)").addEventListener("change", ({ matches }) => {
-  let saved = null;
-  try {
-    saved = localStorage.getItem("docs-theme");
-  } catch {}
-  if (!saved) root.dataset.theme = matches ? "dark" : "light";
-});
-
 // Menu on a phone.
 const menu = $("#menu");
 const menuButton = $(".menu-open");
