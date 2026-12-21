@@ -5,6 +5,19 @@ import { build, loadConfig } from "./build.mjs";
 
 const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".woff2": "font/woff2", ".md": "text/markdown", ".txt": "text/plain", ".xml": "application/xml", ".csv": "text/csv", ".yaml": "text/yaml" };
 
+/** Point the reader at adjacent development servers without changing published URLs. */
+function localLinks(config) {
+  const origins = JSON.parse(process.env.DOCS_DEV_ORIGINS || "{}");
+  if (!Object.keys(origins).length) return;
+  for (const edition of [config, ...(config.translations ?? [])]) {
+    for (const link of [edition.site, ...(edition.help ?? []), ...(edition.footer ?? [])]) {
+      if (!link?.href || !/^https?:\/\//.test(link.href)) continue;
+      const { origin, pathname, search, hash } = new URL(link.href);
+      if (origins[origin]) link.href = new URL(origins[origin]).origin + pathname + search + hash;
+    }
+  }
+}
+
 export async function dev(file, port) {
   let config = await loadConfig(file);
   const out = `${config.out}-dev`;
@@ -12,6 +25,7 @@ export async function dev(file, port) {
   const run = async () => {
     try {
       config = await loadConfig(file);
+      localLinks(config);
       const started = Date.now();
       const { pages: count } = await build(config, { out, reload: "\nnew EventSource('/_reload').onmessage=()=>location.reload();\n" });
       console.log(`Собрано страниц: ${count}, ${Date.now() - started} мс`);

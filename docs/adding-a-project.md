@@ -10,7 +10,7 @@
     "diagrams": "docs-platform diagrams docs.config.mjs"
   },
   "dependencies": {
-    "@promtech/docs-platform": "git+https://github.com/Zakharovzvv/docs-platform.git#v2.3.0"
+    "@zakharovzvv/docs-platform": "git+https://github.com/Zakharovzvv/docs-platform.git#v2.3.0"
   }
 }
 ```
@@ -25,7 +25,7 @@ behind a sign-in: the option asks search engines not to index the site and prote
 
 ```dockerfile
 FROM nginxinc/nginx-unprivileged:1.29-alpine
-COPY --from=build /app/node_modules/@promtech/docs-platform/nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /app/node_modules/@zakharovzvv/docs-platform/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/build/public/ /usr/share/nginx/html/
 ```
 

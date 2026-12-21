@@ -1,4 +1,4 @@
-# @promtech/docs-platform
+# @zakharovzvv/docs-platform
 
 Turns a folder of Markdown into a documentation site. Each product keeps its pages in its own
 repository and builds an independent static site. The package holds the reader: design, search,
@@ -11,9 +11,11 @@ checks, and server settings.
 
 ## Start a site
 
-```bash
-pnpm add "git+https://github.com/Zakharovzvv/docs-platform.git#v2.4.0"
-```
+Fetch the compiled design dependency with `docker buildx build -f Dockerfile.packages --output type=local,dest=.packages .`. Run `pnpm install --frozen-lockfile` and `pnpm run package`. The distribution includes the compiled CLI, browser assets and server modules. Consumers install the matching design and documentation archives from Docker Hub. The design dependency is a peer so the host can use one copy.
+
+The optional `brand` setting selects a preset from `@zakharovzvv/design/docs` for all languages. Available keys are `integralink`, `atlas`, `phonely` and `kletum`. The reader bundles the theme, fonts and mark into the static output.
+
+The reader uses `@zakharovzvv/design/theme` before first paint. Branded editions share their selected theme with the configured product website and support destination. For a local preview, `DOCS_DEV_ORIGINS` accepts a JSON map of public origins to development origins. This setting only applies to `docs-platform dev` and leaves the published addresses unchanged.
 
 ```js
 // docs.config.mjs
@@ -25,7 +27,7 @@ export default {
   base: "/docs/",
   static: ["public"],
   out: "build/public",
-  favicon: "/favicon.svg",
+  brand: "kletum",
   menu: [{ title: "Start", pages: ["start/index"] }],
 };
 ```

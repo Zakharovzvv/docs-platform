@@ -1,3 +1,5 @@
+import { themeScript } from "@zakharovzvv/design/theme";
+import { layoutCSS, readerTheme } from "@zakharovzvv/design/docs";
 import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -197,11 +199,16 @@ export async function build(config, { out = config.out, reload = "" } = {}) {
   const problems = [];
   const target = path.resolve(config.root, out);
   const files = new Map();
+  const reader = config.brand ? readerTheme(config.brand) : null;
   for (const dir of config.static)
     for (const file of walk(path.join(config.root, dir))) files.set(`/${path.relative(path.join(config.root, dir), file)}`, file);
   const drawn = path.join(config.root, config.diagrams);
   for (const file of walk(drawn)) files.set(`/diagrams/${path.basename(file)}`, file);
 
+  if (reader) {
+    config = { ...config, favicon: "/favicon.svg" };
+    files.set(config.favicon, reader.favicon);
+  }
   if (!files.has(config.favicon)) problems.push(`нет файла ${config.favicon}`);
 
   const editions = editionsOf(config);
@@ -222,12 +229,19 @@ export async function build(config, { out = config.out, reload = "" } = {}) {
   if (problems.length) throw new DocsError(problems);
 
   const accent = `:root{--accent:${config.accent?.light ?? "#2563eb"};--accent-dark:${config.accent?.dark ?? "#5493f8"}}\n`;
-  const parts = { "site.css": accent + readFileSync(`${client}site.css`, "utf8") };
+  const base = readFileSync(client + "site.css", "utf8");
+  const defaults = reader ? "" : readFileSync(client + "fonts.css", "utf8");
+  const parts = { "site.css": [accent, defaults, base, layoutCSS, reader?.css].join("\n") };
   for (const { config, pages } of editions)
     parts[`search.${config.lang}.json`] = JSON.stringify([...pages.values()].filter(({ home }) => !home).flatMap((page) => page.sections));
-  for (const name of ["app.js", "labels.mjs", "search.mjs", "theme.js"]) parts[name] = readFileSync(client + name, "utf8");
+  parts["theme.js"] = themeScript;
+  for (const name of ["app.js", "labels.mjs", "search.mjs"]) parts[name] = readFileSync(client + name, "utf8");
   if (reload) parts["app.js"] += reload;
-  const version = createHash("sha256").update(JSON.stringify(parts)).digest("hex").slice(0, 12);
+  const digest = createHash("sha256").update(JSON.stringify(parts));
+  const fontDir = reader?.fonts ?? fonts;
+  const fontFiles = reader?.files ?? FONT_FILES;
+  if (reader) for (const name of fontFiles) digest.update(readFileSync(path.join(fontDir, name)));
+  const version = digest.digest("hex").slice(0, 12);
   const assets = `/_docs/${version}`;
 
   rmSync(target, { recursive: true, force: true });
@@ -239,12 +253,12 @@ export async function build(config, { out = config.out, reload = "" } = {}) {
   const used = new Set(editions.flatMap(({ pages }) => [...pages.values()]).flatMap(({ ast }) => [...ast.walk()].filter((node) => node.attributes.language === "plantuml").map((node) => diagramName(diagramOf(node.attributes.content).source))));
   for (const [url, file] of files) if (!url.startsWith("/diagrams/") || used.has(path.basename(url))) (mkdirSync(path.dirname(path.join(target, url)), { recursive: true }), cpSync(file, path.join(target, url)));
   for (const [name, text] of Object.entries(parts)) write(`${assets}/${name}`, text);
-  for (const name of FONT_FILES) cpSync(path.join(fonts, name), path.join(target, assets, name));
+  for (const name of fontFiles) write(`${assets}/${reader ? "fonts/" : ""}${name}`, readFileSync(path.join(fontDir, name)));
 
   const address = (url) => new URL(url, config.url).href;
   const open = config.index !== false;
   for (const { config, labels, pages, sections, bodies } of editions) {
-    const logo = config.logo ? readFileSync(path.join(config.root, config.logo), "utf8") : `<b>${escape(config.name)}</b>`;
+    const logo = reader?.logo ?? (config.logo ? readFileSync(path.join(config.root, config.logo), "utf8") : `<b>${escape(config.name)}</b>`);
     const view = { config, sections, assets, logo };
     for (const [page, body] of bodies) {
       write(`${page.url}index.html`, render({ ...view, page, body }));

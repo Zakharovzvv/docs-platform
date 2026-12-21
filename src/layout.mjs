@@ -90,6 +90,9 @@ const alternates = (page, config) =>
 export function render({ config, sections, page, body, assets, logo }) {
   const labels = LABELS[config.lang];
   const home = page.home;
+  const themeLinks = config.brand
+    ? [config.site?.href, ...(config.help ?? []).filter(({ icon }) => icon === "support").map(({ href }) => href)].filter(Boolean)
+    : [];
   const title = home ? config.title : `${page.title} · ${config.title}`;
   const address = new URL(page.url, config.url).href;
   return `<!doctype html>
@@ -106,13 +109,14 @@ ${config.index === false || page.missing ? '<meta name="robots" content="noindex
 ${config.social ? `<meta property="og:image" content="${new URL(config.social, config.url).href}">` : ""}
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="${config.favicon}">
-<link rel="preload" href="${assets}/inter-${config.lang === "ru" ? "cyrillic" : "latin"}-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="${assets}/${config.brand ? "fonts/" : ""}inter-${config.lang === "ru" ? "cyrillic" : "latin"}-${config.brand ? "opsz" : "wght"}-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${assets}/site.css">
-<script src="${assets}/theme.js"></script>
+<script src="${assets}/theme.js" data-theme-key="docs-theme" data-theme-links="${escape(themeLinks.join(" "))}"></script>
 <script type="module" src="${assets}/app.js"></script>
 </head>
 <body class="${home ? "home" : page.missing ? "missing" : "page"}">
 ${header({ config, sections, page, logo, labels })}
+<noscript><details class="offline-nav"><summary>${labels.pages}</summary><nav aria-label="${labels.pages}">${sideMenu(sections, page)}</nav></details></noscript>
 <div class="shell">
 <nav id="menu" class="side" aria-label="${labels.pages}">${sideMenu(sections, page)}</nav>
 ${home || page.missing ? `<main id="content" tabindex="-1"><article>${body}</article>${help(config, labels)}</main>` : article({ config, page, body, labels })}
