@@ -203,6 +203,9 @@ test("an open site has the whole home page, the help lines and the footer", asyn
     writeFileSync(home, text.replace(new RegExp(`\\{% ${tag} %\\}[^]*\\{% /${tag} %\\}`), ""));
     await lost(dir, {}, [new RegExp(`index\\.md: нет блока .*${tag}`)]);
   }
+  const columns = text.match(/\{% columns %\}[^]*\{% \/columns %\}\n/)[0];
+  writeFileSync(home, text.replace(columns, "").replace("{% showcase %}", `${columns}{% showcase %}`));
+  await lost(dir, {}, [/порядок блоков hero, columns, showcase, cards, нужен hero, showcase, columns, cards/]);
   writeFileSync(home, text.replace(' art="/icon.svg"', ""));
   await lost(dir, {}, [/нет рисунка art/]);
   await run(dir, { index: false, help: [], footer: [] });

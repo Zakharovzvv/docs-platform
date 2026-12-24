@@ -67,6 +67,9 @@ function checkOpenSite({ config, pages, problems }, own) {
   if (!home) return;
   const tags = [...home.ast.walk()].filter(({ type }) => type === "tag");
   for (const [tag, text] of Object.entries(HOME)) if (!tags.some((node) => node.tag === tag)) problems.push(`index.md: нет блока «${text}» ({% ${tag} %})`);
+  const order = Object.keys(HOME).filter((tag) => tags.some((node) => node.tag === tag));
+  const actual = [...new Set(tags.map(({ tag }) => tag).filter((tag) => tag in HOME))];
+  if (order.join() !== actual.join()) problems.push(`index.md: порядок блоков ${actual.join(", ")}, нужен ${order.join(", ")}`);
   if (tags.some((node) => node.tag === "hero" && !node.attributes.art)) problems.push("index.md: в {% hero %} нет рисунка art");
 }
 

@@ -27,9 +27,9 @@ The config is a module with a default export. Paths are relative to it.
 
 ## Home page
 
-The home page of an open site always has the same parts: `hero` with a drawing in `art`, `showcase` with screens of the
+The home page of an open site always has the same parts in the same order: `hero` with a drawing in `art`, `showcase` with screens of the
 product, `columns` with instructions by role and `cards` with the reference. A product supplies its own texts, screens and
-addresses. The build stops when a part, a help line or the footer is missing, in every language. A site with
+addresses. The build stops when a part is missing or out of order, or when a help line or the footer is missing, in every language. A site with
 `index: false` is free to choose its home page.
 
 ## Translations
