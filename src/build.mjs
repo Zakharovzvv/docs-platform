@@ -48,8 +48,29 @@ function editionsOf(config) {
     const lost = [];
     const menu = number ? inMenu(config.menu, own.menuTitles ?? {}, lost) : config.menu;
     problems.push(...lost.map((title) => `меню: нет перевода «${title}» в menuTitles`));
-    return { config: { ...config, ...own, menu, base: prefix + config.base, home: `${prefix}/` }, labels: LABELS[own.lang], problems };
+    const labels = LABELS[own.lang];
+    const headerLabel = own.headerLabel?.trim() || labels.documentation;
+    return { config: { ...config, ...own, headerLabel, menu, base: prefix + config.base, home: `${prefix}/` }, labels, problems };
   });
+}
+
+// Every open site has the same home page and the same help lines. A product fills them with its own texts, screens and addresses.
+const HOME = { hero: "верх страницы с поиском", showcase: "шаги со снимками", columns: "инструкции по ролям", cards: "карточки справки" };
+const HELP = { support: "помощь", news: "список изменений", talk: "связь с командой" };
+
+function checkOpenSite({ config, pages, problems }, own) {
+  if (config.index === false) return;
+  const lines = new Set((own.help ?? []).map(({ icon }) => icon));
+  for (const [icon, text] of Object.entries(HELP)) if (!lines.has(icon)) problems.push(`help: нет строки «${text}» (icon: "${icon}")`);
+  if (!config.footer?.length) problems.push("footer: нет ссылок в подвале");
+  const home = pages.get("index");
+  if (!home) return;
+  const tags = [...home.ast.walk()].filter(({ type }) => type === "tag");
+  for (const [tag, text] of Object.entries(HOME)) if (!tags.some((node) => node.tag === tag)) problems.push(`index.md: нет блока «${text}» ({% ${tag} %})`);
+  const order = Object.keys(HOME).filter((tag) => tags.some((node) => node.tag === tag));
+  const actual = [...new Set(tags.map(({ tag }) => tag).filter((tag) => tag in HOME))];
+  if (order.join() !== actual.join()) problems.push(`index.md: порядок блоков ${actual.join(", ")}, нужен ${order.join(", ")}`);
+  if (tags.some((node) => node.tag === "hero" && !node.attributes.art)) problems.push("index.md: в {% hero %} нет рисунка art");
 }
 
 function loadPages(config, problems) {
@@ -220,6 +241,7 @@ export async function build(config, { out = config.out, reload = "" } = {}) {
     for (const other of editions) for (const id of other.pages.keys()) if (!pages.has(id)) problems.push(`нет страницы ${id}.md, она есть на языке ${other.config.lang}`);
     for (const page of pages.values()) page.editions = editions.map((other) => other.pages.get(page.id)).filter(Boolean);
     edition.sections = buildMenu(edition.config.menu, pages, "index", problems);
+    checkOpenSite(edition, edition.config.lang === config.lang ? config : config.translations.find(({ lang }) => lang === edition.config.lang));
     const links = [];
     edition.bodies = new Map([...pages.values()].map((page) => [page, renderPage(page, { ...edition, files, code, links })]));
     for (const { from, to, hash } of links)

@@ -34,7 +34,7 @@ function header({ config, sections, page, logo, labels }) {
   return `<a class="skip" href="#content">${labels.skip}</a>
 <header class="top"><div class="bar">
 <button type="button" class="icon menu-open" aria-label="${labels.menu}" aria-expanded="false" aria-controls="menu">${MENU}</button>
-<a class="brand" href="${config.home}" aria-label="${escape(config.title)}">${logo}<span>${labels.documentation}</span></a>
+<a class="brand" href="${config.home}" aria-label="${escape(config.title)}">${logo}<span>${escape(config.headerLabel)}</span></a>
 <button type="button" class="search-open" data-search aria-label="${labels.search}">${SEARCH}<span>${labels.search}</span><kbd>⌘K</kbd></button>
 <div class="tools">${languages(page)}<button type="button" class="icon" data-theme-switch aria-label="${labels.theme}">${THEME}</button>
 ${config.site ? `<a class="site" href="${config.site.href}">${escape(config.site.title)}</a>` : ""}</div>
@@ -67,7 +67,7 @@ function article({ config, page, body, labels }) {
   const neighbour = (item, title, kind) =>
     item ? `<a class="${kind}" href="${item.url}"><small>${title}</small>${escape(item.title)}</a>` : "<span></span>";
   return `<main id="content" tabindex="-1"><article>
-<p class="crumbs"><a href="${config.home}">${labels.documentation}</a><a href="${firstPage(page.section).url}">${escape(page.section.title)}</a>${page.group?.title ? `<span>${escape(page.group.title)}</span>` : ""}</p>
+<p class="crumbs"><a href="${config.home}">${escape(config.headerLabel)}</a><a href="${firstPage(page.section).url}">${escape(page.section.title)}</a>${page.group?.title ? `<span>${escape(page.group.title)}</span>` : ""}</p>
 <h1>${escape(page.heading)}</h1>
 <p class="lead">${escape(page.description)}</p>
 <div class="actions"><button type="button" data-copy-page="${page.source}">${COPY}<span>${labels.copyPage}</span></button><a href="${page.source}">${FILE}${labels.openMarkdown}</a></div>

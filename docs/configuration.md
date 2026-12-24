@@ -5,6 +5,7 @@ The config is a module with a default export. Paths are relative to it.
 | Option | Meaning |
 | --- | --- |
 | `name`, `title` | Name of the product and of the site |
+| `headerLabel` | Text beside the logo and in the first breadcrumb. Set it for each language. Missing or blank values use that language’s default, “Документация” or “Documentation”. |
 | `url` | Address of the site, used in the sitemap and in `llms.txt` |
 | `lang` | Main language of the site, `ru` by default. The reader has texts in `ru` and `en`, see `client/labels.mjs` |
 | `translations` | The same site in other languages, see below |
@@ -17,12 +18,19 @@ The config is a module with a default export. Paths are relative to it.
 | `favicon`, `social` | Addresses of the icon and of the picture for links |
 | `accent` | `{ light, dark }`, one colour for links and the current page |
 | `site` | `{ title, href }`, a link in the header |
-| `help` | List of `{ icon, text, title, href }` under every page. Icons: `support`, `talk`, `learn`, `news`, `ai`. An open site also gets a link to `llms.txt` |
-| `owner`, `footer` | Name and links in the footer |
+| `help` | List of `{ icon, text, title, href }` under every page. Icons: `support`, `talk`, `learn`, `news`, `ai`. An open site must have `support`, `news` and `talk`, in each language. The link to `llms.txt` is added by the reader |
+| `owner`, `footer` | Name and links in the footer. An open site must have at least one link |
 | `forbidden` | Regular expressions that must not match any published file |
 | `paragraph` | The longest allowed paragraph, list item or table cell, in characters. A longer one stops the build. No limit by default |
 | `index` | `false` closes the site for search engines |
 | `diagrams` | Folder with drawn diagrams, `diagrams` by default |
+
+## Home page
+
+The home page of an open site always has the same parts in the same order: `hero` with a drawing in `art`, `showcase` with screens of the
+product, `columns` with instructions by role and `cards` with the reference. A product supplies its own texts, screens and
+addresses. The build stops when a part is missing or out of order, or when a help line or the footer is missing, in every language. A site with
+`index: false` is free to choose its home page.
 
 ## Translations
 
