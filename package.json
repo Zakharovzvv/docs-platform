@@ -1,6 +1,6 @@
 {
   "name": "@zakharovzvv/docs-platform",
-  "version": "2.5.0",
+  "version": "2.7.0",
   "description": "Documentation sites from Markdown: Markdoc, one design, local search, no external requests.",
   "license": "UNLICENSED",
   "private": false,

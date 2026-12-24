@@ -68,16 +68,17 @@ test("an internal site is closed for search engines", async () => {
 });
 
 test("every page ends with the help links of the project", async () => {
-  const help = [{ icon: "support", text: "Не нашли ответ?", title: "Напишите нам", href: "https://example.org/support/" }];
+  const help = [{ icon: "support", text: "Не нашли ответ?", title: "Напишите нам", href: "https://example.org/support/" },
+    { icon: "news", text: "Посмотрите", title: "изменения", href: "/docs/guide/" }, { icon: "talk", text: "Вопросы?", title: "Спросите", href: "https://example.org" }];
   const { out } = await run(site(), { help });
   for (const name of ["index.html", "404.html", "docs/guide/index.html"]) {
     const page = readFileSync(path.join(out, name), "utf8");
     assert.match(page, /<aside class="help".*Не нашли ответ\? <a href="https:\/\/example\.org\/support\/">Напишите нам<\/a>.*href="\/llms\.txt"/, name);
     assert.doesNotMatch(page, /markdoc/i, name);
   }
-  const closed = await run(site(), { index: false });
+  const closed = await run(site(), { index: false, help: [] });
   assert.doesNotMatch(readFileSync(path.join(closed.out, "index.html"), "utf8"), /class="help"/);
-  await assert.rejects(run(site(), { help: [{ ...help[0], icon: "unknown" }] }), /Неизвестный значок/);
+  await assert.rejects(run(site(), { help: [...help, { ...help[0], icon: "unknown" }] }), /Неизвестный значок/);
 });
 
 test("broken pages stop the build", async () => {
@@ -121,7 +122,25 @@ test("a drawing is a part of the page and has a layout for phones", async () => 
 });
 
 const english = {
-  "index.md": "---\ntitle: Home\ndescription: A test site.\n---\n{% hero title=\"Sample\" %}\nShort.\n{% /hero %}\n",
+  "index.md": `---
+title: Home
+description: A test site.
+---
+{% hero title="Sample" art="/icon.svg" %}
+Short.
+{% /hero %}
+{% showcase %}
+{% scene title="Step" image="/icon.svg" alt="Icon" href="guide/index.md" link="More" %}First step{% /scene %}
+{% /showcase %}
+{% columns %}
+{% column title="Role" href="guide/index.md" %}
+- [Second](guide/second.md)
+{% /column %}
+{% /columns %}
+{% cards %}
+{% card title="Section" href="guide/index.md" %}Where to go next{% /card %}
+{% /cards %}
+`,
   "guide/index.md": "---\ntitle: Section\ndescription: First page.\n---\nSee [the second](./second.md#storage-places).\n\n```json\n{}\n```\n",
   "guide/second.md": "---\ntitle: Second\ndescription: Placing aliquots.\n---\n## Storage places\n\nAliquots are placed in storage.\n\n## Boxes\n\nText.\n",
 };
@@ -134,7 +153,7 @@ const translated = (change = {}) => {
   }
   return dir;
 };
-const translations = [{ lang: "en", name: "Sample", title: "Sample documentation", content: "docs-en", menuTitles: { Начало: "Start", Задачи: "Tasks" } }];
+const translations = [{ lang: "en", name: "Sample", title: "Sample documentation", content: "docs-en", help: ["support", "news", "talk"].map((icon) => ({ icon, text: icon, title: "Open", href: "https://example.org" })), menuTitles: { Начало: "Start", Задачи: "Tasks" } }];
 
 test("a translation repeats every page under its prefix", async () => {
   const { pages, out } = await run(translated(), { translations });
@@ -154,6 +173,42 @@ test("a translation repeats every page under its prefix", async () => {
   const assets = /\/_docs\/\w+/.exec(page)[0];
   assert.ok(JSON.parse(read(`${assets}/search.en.json`)).every(({ url }) => url.startsWith("/en/")));
   assert.ok(JSON.parse(read(`${assets}/search.ru.json`)).every(({ url }) => !url.startsWith("/en/")));
+});
+
+test("header and breadcrumbs use the escaped label of the current edition", async () => {
+  const { out } = await run(translated(), {
+    headerLabel: "Справочник <команды>",
+    translations: [{ ...translations[0], headerLabel: "Team & partners" }],
+  });
+  for (const [prefix, label] of [["", "Справочник &lt;команды&gt;"], ["en/", "Team &amp; partners"]]) {
+    const page = readFileSync(path.join(out, prefix, "docs/guide/index.html"), "utf8");
+    assert.ok(page.includes(`<span>${label}</span></a>`));
+    assert.ok(page.includes(`<p class="crumbs"><a href="/${prefix}">${label}</a>`));
+  }
+});
+
+test("an omitted translation label falls back to its own language", async () => {
+  const { out } = await run(translated(), { headerLabel: "Справочник", translations });
+  assert.match(readFileSync(path.join(out, "en/index.html"), "utf8"), /<span>Documentation<\/span>/);
+  const plain = await run(site(), { headerLabel: " " });
+  assert.match(readFileSync(path.join(plain.out, "index.html"), "utf8"), /<span>Документация<\/span>/);
+});
+
+test("an open site has the whole home page, the help lines and the footer", async () => {
+  const lost = async (dir, change, expected) => assert.rejects(run(dir, change), (error) => (expected.forEach((text) => assert.match(error.message, text)), true));
+  const dir = site();
+  const home = path.join(dir, "docs/index.md");
+  const text = readFileSync(home, "utf8");
+  for (const tag of ["showcase", "columns", "cards"]) {
+    writeFileSync(home, text.replace(new RegExp(`\\{% ${tag} %\\}[^]*\\{% /${tag} %\\}`), ""));
+    await lost(dir, {}, [new RegExp(`index\\.md: нет блока .*${tag}`)]);
+  }
+  writeFileSync(home, text.replace(' art="/icon.svg"', ""));
+  await lost(dir, {}, [/нет рисунка art/]);
+  await run(dir, { index: false, help: [], footer: [] });
+  writeFileSync(home, text);
+  await lost(dir, { help: [], footer: [] }, [/icon: "support"/, /icon: "news"/, /icon: "talk"/, /footer: нет ссылок/]);
+  await lost(translated(), { translations: [{ ...translations[0], help: undefined }] }, [/\[en\] help: нет строки «помощь»/]);
 });
 
 test("a page or a menu title without a pair stops the build", async () => {
