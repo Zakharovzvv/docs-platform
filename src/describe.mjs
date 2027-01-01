@@ -93,7 +93,7 @@ const writerPrompt = (release, config, objections) => `You write the public list
 ${material(release)}
 
 Write only what a user of the released program can notice. Leave out the public site, the documentation, tests, builds, releases, servers, refactoring and anything that is switched off or not shipped.
-One entry is one change. Join commits about the same thing. A large release has at most 12 entries, the most useful first.
+One entry is one change. Join commits about the same thing. A release has at most 25 entries, the most useful first. If a large release has more, join related small changes of one section into one entry: no noticeable change may be lost.
 
 Each text:
 - says in plain words what the person can do now or what no longer goes wrong, in one or two short sentences;
