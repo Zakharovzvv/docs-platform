@@ -194,3 +194,12 @@ test("the commit with the entries is not a change of the next release", async ()
   await updateChanges(config, { ask: model(plain).ask });
   assert.deepEqual(data().releases[0].entries.flatMap(({ sources }) => sources), ["#2"]);
 });
+
+test("a program without its tag does not lose the work on the others", async () => {
+  const { config, data } = project();
+  config.changes.components = [{ name: "Engine & Monitor", after: "1.0.0" }, { name: "Processes", tag: "processes-v", after: "1.0.0" }];
+  await assert.rejects(updateChanges(config, { ask: model(plain).ask }), /processes-v1\.0\.0/);
+  assert.deepEqual(data().releases.map(({ component }) => component), ["Engine & Monitor"]);
+  const feed = changesFeed(data(), sections, { lang: "ru", title: "т", page: "https://x/", feed: "https://x/f" });
+  assert.match(feed, /version=Engine%20%26%20Monitor-1\.1\.0/);
+});

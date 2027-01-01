@@ -164,9 +164,11 @@ export async function updateChanges(config, { next, head, reuse, ask } = {}) {
   const components = config.changes.components ?? [{ after: config.changes.after }];
   const earlier = reuse && existsSync(reuse) ? JSON.parse(readFileSync(reuse, "utf8")).releases : [];
   const results = [];
-  for (const component of components) results.push(await updateComponent(config, component, {
-    releases: data.releases.filter((release) => release.component === component.name), earlier, next, head, ask,
-  }));
+  for (const component of components) {
+    const own = data.releases.filter((release) => release.component === component.name);
+    // A component without its tag or repository keeps its list and does not lose the work on the others.
+    results.push(await updateComponent(config, component, { releases: [...own], earlier, next, head, ask }).catch((error) => ({ releases: own, reports: [], error: error.message })));
+  }
   data.releases = results.flatMap(({ releases }) => releases);
   // Each list is newest first already, so only several lists have to be merged by date.
   if (components.length > 1) data.releases.sort((a, b) => b.date.localeCompare(a.date));

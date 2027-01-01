@@ -50,7 +50,7 @@ export function changesFeed(data, sections, { lang, title, page, feed }) {
 <link href="${page}"/>
 <updated>${releases[0]?.date ?? "1970-01-01"}T00:00:00Z</updated>
 <author><name>${escape(title)}</name></author>
-${releases.map((release) => `<entry><title>${escape(heading(release, lang))}</title><id>${page}?version=${release.component ? `${release.component}-` : ""}${release.version}</id><link href="${page}"/><updated>${release.date}T00:00:00Z</updated><content type="text">${escape(plain(lines(release, sections, lang).join("\n")))}</content></entry>`).join("\n")}
+${releases.map((release) => `<entry><title>${escape(heading(release, lang))}</title><id>${page}?version=${release.component ? `${encodeURIComponent(release.component)}-` : ""}${release.version}</id><link href="${page}"/><updated>${release.date}T00:00:00Z</updated><content type="text">${escape(plain(lines(release, sections, lang).join("\n")))}</content></entry>`).join("\n")}
 </feed>
 `;
 }
