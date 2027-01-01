@@ -17,7 +17,8 @@ export function readChanges(config) {
 
 const day = (date, lang) =>
   new Intl.DateTimeFormat(WORDS[lang].locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`)).replace(/\s*г\.$/, "");
-const heading = ({ version, date }, lang) => `${WORDS[lang].version} ${version.replace(/^(\d+\.\d+)\.0$/, "$1")} · ${day(date, lang)}`;
+/** Products with several programs name the program, the others say only "Version". */
+const heading = ({ component, version, date }, lang) => `${component ?? WORDS[lang].version} ${version.replace(/^(\d+\.\d+)\.0$/, "$1")} · ${day(date, lang)}`;
 const sectionName = (sections, name, lang) => (lang === "ru" ? name : sections[name]);
 
 /** Releases that the reader sees, newest first. A release without visible changes stays only in the data. */
@@ -49,7 +50,7 @@ export function changesFeed(data, sections, { lang, title, page, feed }) {
 <link href="${page}"/>
 <updated>${releases[0]?.date ?? "1970-01-01"}T00:00:00Z</updated>
 <author><name>${escape(title)}</name></author>
-${releases.map((release) => `<entry><title>${escape(heading(release, lang))}</title><id>${page}?version=${release.version}</id><link href="${page}"/><updated>${release.date}T00:00:00Z</updated><content type="text">${escape(plain(lines(release, sections, lang).join("\n")))}</content></entry>`).join("\n")}
+${releases.map((release) => `<entry><title>${escape(heading(release, lang))}</title><id>${page}?version=${release.component ? `${encodeURIComponent(release.component)}-` : ""}${release.version}</id><link href="${page}"/><updated>${release.date}T00:00:00Z</updated><content type="text">${escape(plain(lines(release, sections, lang).join("\n")))}</content></entry>`).join("\n")}
 </feed>
 `;
 }

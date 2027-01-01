@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { build, loadConfig } from "../src/build.mjs";
+import { changesFeed, changesMarkdown } from "../src/changes.mjs";
 import { faults, findReleases, updateChanges } from "../src/describe.mjs";
 
 const sections = { Документы: "Documents", Вики: "Wiki" };
@@ -155,4 +156,50 @@ test("the page has versions, a filter and a feed", async () => {
   const feed = readFileSync(path.join(out, "changes.xml"), "utf8");
   assert.match(feed, /<title>Версия 1\.2 · 30 декабря 2026<\/title>/);
   assert.match(feed, /Исправлен список\./);
+});
+
+test("a product of several programs describes each by its own tags, folders and repository", async () => {
+  const { root, git, commit, config, data } = project();
+  const other = project();
+  const change = (folder, subject) => (mkdirSync(path.join(root, folder), { recursive: true }), writeFileSync(path.join(root, folder, "code"), subject), git("add", "-A"), commit(subject));
+  git("tag", "engine-v1.0.0"), git("tag", "monitor-v2.0.0");
+  change("engine", "feat: шина (#11)"), change("monitor", "feat: экран (#12)"), change("site", "docs: страница (#13)");
+  git("tag", "engine-v1.1.0"), git("tag", "monitor-v2.1.0");
+  config.changes.components = [
+    { name: "Engine", tag: "engine-v", after: "1.0.0", paths: ["!monitor", "!site"] },
+    { name: "Monitor", tag: "monitor-v", after: "2.0.0", paths: ["monitor"] },
+    { name: "Processes", tag: "v", after: "1.0.0", repo: path.relative(root, other.root) },
+  ];
+  delete config.changes.after;
+  const prompts = [];
+  const { ask } = model((prompt) => (prompts.push(prompt), plain(prompt)));
+  await updateChanges(config, { ask });
+  const found = () => data().releases.map(({ component, version, entries }) => [component, version, entries.flatMap(({ sources }) => sources)]);
+  assert.deepEqual(found(), [["Engine", "1.1.0", ["#11"]], ["Monitor", "2.1.0", ["#12"]], ["Processes", "1.1.0", ["#1"]]]);
+  assert.ok(prompts.some((prompt) => prompt.includes("of Processes") && prompt.includes(path.join(root, "docs"))), "the pages are in the repository of the site");
+  const again = model(plain);
+  await updateChanges(config, { ask: again.ask });
+  assert.deepEqual([again.calls, found().length], [[], 3]);
+});
+
+test("the page names the program of a release", () => {
+  const release = { component: "Engine", version: "5.4.0", date: "2026-12-28", commits: [], entries: [entry("Можно отправить письмо.", [])] };
+  assert.match(changesMarkdown({ releases: [release] }, sections, "ru"), /^## Engine 5\.4 · 28 декабря 2026$/m);
+  assert.match(changesFeed({ releases: [release] }, sections, { lang: "ru", title: "т", page: "https://x/", feed: "https://x/f" }), /version=Engine-5\.4\.0/);
+});
+
+test("the commit with the entries is not a change of the next release", async () => {
+  const { config, commit, git, data } = project();
+  commit("docs(docs-site): describe the shipped releases in the list of changes"), git("tag", "v1.1.1");
+  await updateChanges(config, { ask: model(plain).ask });
+  assert.deepEqual(data().releases[0].entries.flatMap(({ sources }) => sources), ["#2"]);
+});
+
+test("a program without its tag does not lose the work on the others", async () => {
+  const { config, data } = project();
+  config.changes.components = [{ name: "Engine & Monitor", after: "1.0.0" }, { name: "Processes", tag: "processes-v", after: "1.0.0" }];
+  await assert.rejects(updateChanges(config, { ask: model(plain).ask }), /processes-v1\.0\.0/);
+  assert.deepEqual(data().releases.map(({ component }) => component), ["Engine & Monitor"]);
+  const feed = changesFeed(data(), sections, { lang: "ru", title: "т", page: "https://x/", feed: "https://x/f" });
+  assert.match(feed, /version=Engine%20%26%20Monitor-1\.1\.0/);
 });
