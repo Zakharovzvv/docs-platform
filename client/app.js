@@ -37,6 +37,32 @@ if (links.size) {
   mark();
 }
 
+// List of changes: shows one section of the product. Old versions without sections are hidden with the rest.
+for (const filter of $$("[data-change-filter]")) {
+  const lists = $$("article > h2").map((heading) => {
+    const parts = [];
+    for (let next = heading.nextElementSibling; next && next.tagName !== "H2"; next = next.nextElementSibling) parts.push(next);
+    return { heading, parts, items: parts.filter(({ tagName }) => tagName === "UL").flatMap((list) => [...list.children]) };
+  });
+  const of = (item) => $(":scope > strong:first-child", item)?.textContent.replace(/( · .+)?\.$/, "");
+  const show = (name) => {
+    for (const { heading, parts, items } of lists) {
+      for (const item of items) item.hidden = Boolean(name) && of(item) !== name;
+      const empty = Boolean(name) && items.every((item) => item.hidden);
+      for (const part of [heading, ...parts]) part.hidden = empty;
+      const link = links.get(heading.id);
+      if (link) link.parentElement.hidden = empty;
+    }
+    for (const button of filter.children) button.setAttribute("aria-pressed", String(button.value === name));
+  };
+  for (const name of ["", ...JSON.parse(filter.dataset.changeFilter)]) {
+    const button = Object.assign(document.createElement("button"), { type: "button", value: name, textContent: name || labels.all, onclick: () => show(name) });
+    filter.append(button);
+  }
+  filter.hidden = false;
+  show("");
+}
+
 // Copying of code and of the whole page.
 async function copy(button, text) {
   const label = $("span", button) ?? button;

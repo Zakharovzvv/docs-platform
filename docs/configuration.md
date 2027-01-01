@@ -23,6 +23,7 @@ The config is a module with a default export. Paths are relative to it.
 | `forbidden` | Regular expressions that must not match any published file |
 | `paragraph` | The longest allowed paragraph, list item or table cell, in characters. A longer one stops the build. No limit by default |
 | `index` | `false` closes the site for search engines |
+| `changes` | The list of changes that writes itself, see [List of changes](changes.md) |
 | `diagrams` | Folder with drawn diagrams, `diagrams` by default |
 
 ## Home page

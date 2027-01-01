@@ -7,6 +7,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { bundledLanguages, createHighlighter } from "shiki";
 import { LABELS } from "../client/labels.mjs";
+import { CHANGES_TAG, changeSections, changesFeed, changesMarkdown, readChanges } from "./changes.mjs";
 import { escape, frontmatter, openapiList, parseCsv } from "./data.mjs";
 import { size } from "./images.mjs";
 import { render } from "./layout.mjs";
@@ -80,12 +81,14 @@ function loadPages(config, problems) {
     const name = path.relative(dir, file);
     const id = name.replace(/\.md$/, "");
     try {
-      const { data, body } = frontmatter(readFileSync(file, "utf8"), name);
+      let { data, body } = frontmatter(readFileSync(file, "utf8"), name);
+      const changes = config.changes && CHANGES_TAG.test(body) ? readChanges(config) : null;
+      if (changes) body = body.replace(CHANGES_TAG, () => changesMarkdown(changes, config.changes.sections, config.lang));
       for (const field of ["title", "description"]) if (!data[field]) problems.push(`${name}: нет поля ${field}`);
       const home = id === "index";
       const url = home ? config.home : `${config.base}${id.replace(/(^|\/)index$/, "$1").replace(/\/?$/, "/")}`;
       pages.set(id, {
-        id, name, file, home, url, body, lang: config.lang,
+        id, name, file, home, url, body, changes, lang: config.lang,
         source: `${config.base}${name}`,
         title: data.title, label: data.label ?? data.title, description: data.description,
         ast: parse(body, name), headings: [], ids: new Set(),
@@ -283,6 +286,11 @@ export async function build(config, { out = config.out, reload = "" } = {}) {
     const logo = reader?.logo ?? (config.logo ? readFileSync(path.join(config.root, config.logo), "utf8") : `<b>${escape(config.name)}</b>`);
     const view = { config, sections, assets, logo };
     for (const [page, body] of bodies) {
+      if (page.changes) {
+        page.feed = `${config.home}changes.xml`;
+        page.changeSections = changeSections(page.changes, config.changes.sections, config.lang);
+        write(page.feed, changesFeed(page.changes, config.changes.sections, { lang: config.lang, title: `${config.name}: ${page.title}`, page: address(page.url), feed: address(page.feed) }));
+      }
       write(`${page.url}index.html`, render({ ...view, page, body }));
       write(page.source, `# ${page.heading}\n\n${page.body.trim().replace(/^# .+\n+/, "")}\n`);
     }
