@@ -93,6 +93,23 @@ test("changes merged after the description join the release that shipped them", 
   assert.deepEqual(quiet.calls, []);
 });
 
+test("a planned version that changes its number is not published twice", async () => {
+  const { config, data } = project();
+  await updateChanges(config, { next: "1.1.1", ask: model(plain).ask });
+  const { ask, calls } = model(plain);
+  await updateChanges(config, { next: "1.2.0", ask });
+  assert.deepEqual(data().releases.map(({ version }) => version), ["1.2.0", "1.1.0"]);
+  assert.deepEqual(calls, []);
+});
+
+test("a site in one language has no links in the other", async () => {
+  const { config, data } = project();
+  delete config.translations;
+  await updateChanges(config, { ask: model(plain).ask });
+  assert.equal(data().releases[0].entries.length, 1);
+  assert.match(faults(entry("Можно.", ["#1"], { en: "See [this](letters.md)." }), { config, sources: ["#1"] }).join(), /en: no page/);
+});
+
 test("a failure keeps the releases before it and the next run goes on", async () => {
   const { config, data } = project();
   const ask = async (prompt, schema) => {
@@ -125,7 +142,7 @@ test("the page has versions, a filter and a feed", async () => {
   writeFileSync(page, `${readFileSync(page, "utf8")}\n{% changes /%}\n\n## Версия 0.9\n\n- Прежний текст.\n`);
   const release = (version, entries) => ({ version, date: "2026-12-30", commits: [], entries });
   writeFileSync(path.join(dir, "changes.json"), JSON.stringify({ releases: [
-    release("1.2.0", [entry("Исправлен [список](index.md).", ["#2"], { type: "fixed", section: "Вики" }), entry("Можно отправить письмо.", ["#1"])]),
+    release("1.2.0", [entry("Исправлен [список](guide/index.md).", ["#2"], { type: "fixed", section: "Вики" }), entry("Можно отправить письмо.", ["#1"])]),
     release("1.1.1", []),
   ] }));
   const { out } = await build({ ...(await loadConfig(path.join(dir, "docs.config.mjs"))), changes: { data: "changes.json", sections } });

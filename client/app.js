@@ -39,6 +39,7 @@ if (links.size) {
 
 // List of changes: shows one section of the product. Old versions without sections are hidden with the rest.
 for (const filter of $$("[data-change-filter]")) {
+  const contents = $$(".contents a, .contents-phone a");
   const lists = $$("article > h2").map((heading) => {
     const parts = [];
     for (let next = heading.nextElementSibling; next && next.tagName !== "H2"; next = next.nextElementSibling) parts.push(next);
@@ -50,8 +51,7 @@ for (const filter of $$("[data-change-filter]")) {
       for (const item of items) item.hidden = Boolean(name) && of(item) !== name;
       const empty = Boolean(name) && items.every((item) => item.hidden);
       for (const part of [heading, ...parts]) part.hidden = empty;
-      const link = links.get(heading.id);
-      if (link) link.parentElement.hidden = empty;
+      for (const link of contents) if (decodeURIComponent(link.hash.slice(1)) === heading.id) link.parentElement.hidden = empty;
     }
     for (const button of filter.children) button.setAttribute("aria-pressed", String(button.value === name));
   };

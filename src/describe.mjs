@@ -30,7 +30,7 @@ export async function codex(prompt, schema, { root, effort = "medium", timeout =
   const dir = mkdtempSync(path.join(tmpdir(), "changes-"));
   try {
     writeFileSync(path.join(dir, "schema.json"), JSON.stringify(schema));
-    const call = execute(program, ["exec", "--ephemeral", "--ignore-user-config", "-s", "read-only", "--web-search", "disabled", "--effort", effort, "-C", root,
+    const call = execute(program, ["exec", "--ephemeral", "--ignore-user-config", "-s", "read-only", "-c", 'web_search="disabled"', "-c", `model_reasoning_effort="${effort}"`, "-C", root,
       "--output-schema", path.join(dir, "schema.json"), "-o", path.join(dir, "answer.json"), "-"], { timeout, killSignal: "SIGKILL", maxBuffer: 64 * 1024 * 1024 });
     call.child.stdin.end(prompt);
     await call;
@@ -61,10 +61,13 @@ export async function findReleases(root, { after, next, head = "HEAD", ignore })
   }));
 }
 
+/** Folders with pages of each language. A site in one language has one. */
+const foldersOf = (config) => Object.fromEntries([config, ...(config.translations ?? [])].map(({ lang = "ru", content }) => [lang, content]));
+
 /** What a script can check in an entry without a model. */
 export function faults(entry, { config, sources }) {
   const found = [];
-  const folders = { ru: config.content, en: config.translations?.find(({ lang }) => lang === "en")?.content };
+  const folders = foldersOf(config);
   if (!Object.hasOwn(config.changes.sections, entry.section)) found.push(`unknown section ${entry.section}`);
   if (!TYPES.includes(entry.type)) found.push(`unknown type ${entry.type}`);
   if (!entry.sources.length || entry.sources.some((id) => !sources.includes(id))) found.push("sources must be from the list of this release");
@@ -75,7 +78,7 @@ export function faults(entry, { config, sources }) {
     if (!value || value.length > 320) found.push(`${lang}: the text must have from 1 to 320 characters`);
     if (/[`<>{}\n]|#\d|https?:/.test(value)) found.push(`${lang}: no code, tags, new lines, numbers of pull requests or outside addresses`);
     for (const [, target] of value.matchAll(/\]\(([^)]*)\)/g))
-      if (!/^[\w./-]+\.md$/.test(target) || target.includes("..") || !existsSync(path.join(config.root, folders[lang], target))) found.push(`${lang}: no page ${target}`);
+      if (!/^[\w./-]+\.md$/.test(target) || target.includes("..") || !folders[lang] || !existsSync(path.join(config.root, folders[lang], target))) found.push(`${lang}: no page ${target}`);
   }
   return found;
 }
@@ -96,7 +99,7 @@ Each text:
 - says in plain words what the person can do now or what no longer goes wrong, in one or two short sentences;
 - uses the names of screens and buttons exactly as the program shows them (see the locale files and the user documentation);
 - has no praise, no internal names, no file names, no code;
-- may have one Markdown link to the page that explains the change, as a path from the folder of pages: ${config.content}/ for ru, ${config.translations.find(({ lang }) => lang === "en").content}/ for en. Without an anchor. The page must exist;
+- may have one Markdown link to the page that explains the change, as a path from the folder of pages: ${Object.entries(foldersOf(config)).map(([lang, folder]) => `${folder}/ for ${lang}`).join(", ")}. Without an anchor. The page must exist. A language without a folder has no links;
 - ru is natural Russian, en is natural English with the same meaning. No Russian letters in en.
 Do not start the text with the name of the section, the page shows it.
 
@@ -152,6 +155,9 @@ export async function describeRelease(release, config, ask) {
 /** Brings the data file up to the coming release. If a run of the model fails, the releases before it are kept and the error is thrown. */
 export async function updateChanges(config, { next, head, reuse, ask = (prompt, schema) => codex(prompt, schema, { root: config.root }) } = {}) {
   const data = readChanges(config);
+  const { stdout: tags } = await execute("git", ["tag", "--list", "v*"], { cwd: config.root });
+  // A described release without a tag has not shipped. Its version may still change, so it is described anew or taken as it is.
+  const planned = data.releases.length && !tags.split("\n").includes(`v${data.releases[0].version}`) ? [data.releases.shift()] : [];
   const last = data.releases[0];
   const ignore = new RegExp(config.changes.ignore ?? "^chore(\\(.+\\))?: release|release-please--");
   const before = data.releases[1]?.version ?? config.changes.after;
@@ -164,7 +170,7 @@ export async function updateChanges(config, { next, head, reuse, ask = (prompt, 
     const late = shipped.sources.filter(({ commit }) => !last.commits.includes(commit));
     if (late.length) found.unshift({ ...shipped, sources: late, late: true });
   }
-  const ready = reuse && existsSync(reuse) ? JSON.parse(readFileSync(reuse, "utf8")).releases : [];
+  const ready = [...planned, ...(reuse && existsSync(reuse) ? JSON.parse(readFileSync(reuse, "utf8")).releases : [])];
   const reports = new Array(found.length);
   const queue = found.map((release, index) => ({ release, index }));
   const work = async () => {

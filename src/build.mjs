@@ -83,7 +83,7 @@ function loadPages(config, problems) {
     try {
       let { data, body } = frontmatter(readFileSync(file, "utf8"), name);
       const changes = config.changes && CHANGES_TAG.test(body) ? readChanges(config) : null;
-      if (changes) body = body.replace(CHANGES_TAG, () => changesMarkdown(changes, config.changes.sections, config.lang));
+      if (changes) body = body.replace(CHANGES_TAG, () => changesMarkdown(changes, config.changes.sections, config.lang, path.posix.dirname(name)));
       for (const field of ["title", "description"]) if (!data[field]) problems.push(`${name}: нет поля ${field}`);
       const home = id === "index";
       const url = home ? config.home : `${config.base}${id.replace(/(^|\/)index$/, "$1").replace(/\/?$/, "/")}`;

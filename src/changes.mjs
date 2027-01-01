@@ -28,8 +28,10 @@ const lines = ({ entries }, sections, lang) =>
     .sort((a, b) => ORDER.indexOf(a.type) - ORDER.indexOf(b.type))
     .map((entry) => `- **${sectionName(sections, entry.section, lang)}${entry.type === "fixed" ? ` · ${WORDS[lang].fixed}` : ""}.** ${entry[lang]}`);
 
-export const changesMarkdown = (data, sections, lang) =>
-  visible(data).map((release) => `## ${heading(release, lang)}\n\n${lines(release, sections, lang).join("\n")}\n`).join("\n");
+/** Links of the entries start at the folder of pages, links of a page start at the page. `from` is the folder of the page. */
+export const changesMarkdown = (data, sections, lang, from = ".") =>
+  visible(data).map((release) => `## ${heading(release, lang)}\n\n${lines(release, sections, lang).join("\n")}\n`).join("\n")
+    .replace(/\]\(([^)]+)\)/g, (_, target) => `](${path.posix.relative(from, target)})`);
 
 /** Names for the filter, only those that have entries. */
 export const changeSections = (data, sections, lang) =>
