@@ -22,6 +22,18 @@ changes: {
 },
 ```
 
+A product of several programs lists them instead of `after`. Each has its own tags and may be in a repository next to this one:
+
+```js
+  components: [
+    { name: "Engine", tag: "engine-v", after: "5.4.0", paths: ["!docs-site", "!monitor"] },
+    { name: "Monitor", tag: "monitor-v", after: "2.20.0", paths: ["monitor"] },
+    { name: "Processes", tag: "processes-v", after: "5.4.0", repo: "../../../processes" },
+  ],
+```
+
+`paths` start at the top of the repository, `!` leaves a folder out. `repo` is relative to the config. `--next` is only for a product of one program.
+
 Put `{% changes /%}` on a line of its own in the page of every language. Older versions written by hand may follow it.
 
 In CI, check out the release branch with all tags and run:
