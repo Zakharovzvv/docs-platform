@@ -1,6 +1,6 @@
 import { escape } from "./data.mjs";
 import { LABELS } from "../client/labels.mjs";
-import { COPY, FILE, HELP, MENU, SEARCH, THEME } from "./icons.mjs";
+import { COPY, FEED, FILE, HELP, MENU, SEARCH, THEME } from "./icons.mjs";
 
 const firstPage = (section) => section.groups[0]?.pages[0];
 const current = (yes, kind = "page") => (yes ? ` aria-current="${kind}"` : "");
@@ -70,8 +70,9 @@ function article({ config, page, body, labels }) {
 <p class="crumbs"><a href="${config.home}">${escape(config.headerLabel)}</a><a href="${firstPage(page.section).url}">${escape(page.section.title)}</a>${page.group?.title ? `<span>${escape(page.group.title)}</span>` : ""}</p>
 <h1>${escape(page.heading)}</h1>
 <p class="lead">${escape(page.description)}</p>
-<div class="actions"><button type="button" data-copy-page="${page.source}">${COPY}<span>${labels.copyPage}</span></button><a href="${page.source}">${FILE}${labels.openMarkdown}</a></div>
+<div class="actions"><button type="button" data-copy-page="${page.source}">${COPY}<span>${labels.copyPage}</span></button><a href="${page.source}">${FILE}${labels.openMarkdown}</a>${page.feed ? `<a href="${page.feed}">${FEED}${labels.feed}</a>` : ""}</div>
 ${contents.length > 1 ? `<details class="contents-phone"><summary>${labels.contents}</summary>${list(contents)}</details>` : ""}
+${page.changeSections?.length > 1 ? `<div class="change-filter" role="group" aria-label="${labels.filter}" data-change-filter="${escape(JSON.stringify(page.changeSections))}" hidden></div>` : ""}
 ${body}
 </article>
 <nav class="neighbours" aria-label="${labels.neighbours}">${neighbour(page.previous, labels.previous, "previous")}${neighbour(page.next, labels.next, "next")}</nav>
@@ -110,7 +111,7 @@ ${config.social ? `<meta property="og:image" content="${new URL(config.social, c
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="${config.favicon}">
 <link rel="preload" href="${assets}/${config.brand ? "fonts/" : ""}inter-${config.lang === "ru" ? "cyrillic" : "latin"}-${config.brand ? "opsz" : "wght"}-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="${assets}/site.css">
+${page.feed ? `<link rel="alternate" type="application/atom+xml" title="${escape(page.title)}" href="${page.feed}">\n` : ""}<link rel="stylesheet" href="${assets}/site.css">
 <script src="${assets}/theme.js" data-theme-key="docs-theme" data-theme-links="${escape(themeLinks.join(" "))}"></script>
 <script type="module" src="${assets}/app.js"></script>
 </head>

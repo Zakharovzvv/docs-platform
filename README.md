@@ -38,12 +38,14 @@ export default {
 docs-platform dev docs.config.mjs --port 3000   # reloads the page after each change
 docs-platform build docs.config.mjs             # several configs may be given
 docs-platform diagrams docs.config.mjs          # draws PlantUML, needs plantuml on the computer
+docs-platform changes docs.config.mjs --next 1.2.0  # describes the releases that are not described yet, needs Codex
 ```
 
 ## Documentation
 
 - [Writing pages](docs/writing.md): tags, pictures, diagrams, links.
 - [Configuration](docs/configuration.md): every option of the config.
+- [List of changes](docs/changes.md): entries for users, written and checked by Codex at each release.
 - [Publishing](docs/adding-a-project.md): package scripts and the image.
 - [Architecture](docs/architecture.md): how a build works and why it is made this way.
 
